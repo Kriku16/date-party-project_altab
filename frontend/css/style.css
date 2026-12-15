@@ -245,13 +245,12 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  filter: grayscale(1) contrast(1.1);
   background-color: #ececec;
 }
 
-/* Восстанавливаем цвет акцентного пина поверх grayscale-контейнера */
-.map-placeholder .map-pin {
-  filter: none;
+.map-placeholder__grid,
+.map-placeholder__roads {
+  filter: grayscale(1) contrast(1.1);
 }
 
 .map-placeholder__grid {
@@ -436,6 +435,7 @@ body {
 
 .guest-row .form-input {
   flex: 1;
+  min-width: 0;
 }
 
 .btn-remove-guest {
