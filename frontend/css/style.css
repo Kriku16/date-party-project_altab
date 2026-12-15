@@ -1,0 +1,686 @@
+/* ==========================================================================
+   ДИЗАЙН-СИСТЕМА: SWISS / EDITORIAL POSTER STYLE
+   ========================================================================== */
+
+:root {
+  --bg: #ffffff;
+  --surface: #f4f4f4;
+  --text: #111111;
+  --muted: #666666;
+  --border: #111111;
+  --accent: #ff4d00; /* Переопределяется инлайн на <body> из бэкенда */
+
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+/* Сброс и базовые настройки */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  border-radius: 0 !important; /* Строго острые углы во всей системе */
+}
+
+html {
+  font-size: 16px;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  margin: 0;
+  background-color: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  line-height: 1.5;
+}
+
+/* Доступность: видимый фокус с клавиатуры */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Скрытие текста визуально, но сохранение для скринридеров */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ==========================================================================
+   КОНТЕЙНЕР И ШАПКА
+   ========================================================================== */
+
+.container {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+.site-header {
+  border-bottom: 1px solid var(--border);
+  background-color: var(--bg);
+}
+
+.site-header__inner {
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.site-logo {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: var(--text);
+}
+
+.site-nav {
+  display: flex;
+  gap: 28px;
+}
+
+.site-nav__link {
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  color: var(--text);
+  position: relative;
+  padding: 4px 0;
+}
+
+.site-nav__link:hover {
+  color: var(--accent);
+}
+
+/* ==========================================================================
+   ОСНОВНАЯ СЕТКА СТРАНИЦЫ
+   ========================================================================== */
+
+.page-layout {
+  display: grid;
+  grid-template-columns: 1.6fr 1fr;
+  gap: 32px;
+  align-items: start;
+  padding-top: 48px;
+  padding-bottom: 80px;
+}
+
+/* ==========================================================================
+   ЛЕВАЯ КОЛОНКА: ШАПКА МЕРОПРИЯТИЯ И ОПИСАНИЕ
+   ========================================================================== */
+
+.event-badge {
+  display: inline-block;
+  background-color: var(--accent);
+  color: #ffffff;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 6px 12px;
+  margin-bottom: 20px;
+}
+
+.event-title {
+  margin: 0 0 20px 0;
+  font-size: clamp(32px, 4.5vw, 56px);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.025em;
+  color: var(--text);
+}
+
+.event-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  color: var(--text);
+  margin-bottom: 32px;
+}
+
+.event-meta .icon {
+  flex-shrink: 0;
+  color: var(--accent);
+}
+
+.event-description {
+  border-top: 1px solid var(--border);
+  padding-top: 24px;
+  max-width: 65ch;
+  font-size: 17px;
+  line-height: 1.6;
+  color: var(--text);
+}
+
+.event-description p {
+  margin: 0 0 16px 0;
+}
+
+.event-description p:last-child {
+  margin-bottom: 0;
+}
+
+/* ==========================================================================
+   КАРТОЧКА «МЕСТА НА КАРТЕ»
+   ========================================================================== */
+
+.map-card {
+  margin-top: 40px;
+  border: 1px solid var(--border);
+  background-color: var(--bg);
+}
+
+.map-card__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+  background-color: var(--surface);
+}
+
+.map-card__address {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.map-card__link {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+  text-decoration: none;
+  border-bottom: 1px solid var(--text);
+  padding-bottom: 1px;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.map-card__link:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.map-card__canvas {
+  position: relative;
+  width: 100%;
+  height: 380px;
+  overflow: hidden;
+  background-color: #eaeaea;
+}
+
+/* Для реального iframe Яндекс Карт */
+.map-iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+  filter: grayscale(1) contrast(1.1);
+}
+
+/* Стилизованная ч/б заглушка карты для демо */
+.map-placeholder {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  filter: grayscale(1) contrast(1.1);
+  background-color: #ececec;
+}
+
+/* Восстанавливаем цвет акцентного пина поверх grayscale-контейнера */
+.map-placeholder .map-pin {
+  filter: none;
+}
+
+.map-placeholder__grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, rgba(17, 17, 17, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(17, 17, 17, 0.08) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+.map-placeholder__roads {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(28deg, transparent 46%, #ffffff 46%, #ffffff 50%, transparent 50%),
+    linear-gradient(-62deg, transparent 34%, #ffffff 34%, #ffffff 37%, transparent 37%),
+    linear-gradient(90deg, transparent 70%, #dcdcdc 70%, #dcdcdc 75%, transparent 75%);
+}
+
+.map-pin {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.map-pin__dot {
+  width: 22px;
+  height: 22px;
+  background-color: var(--accent);
+  border: 3px solid #111111;
+  box-shadow: 0 0 0 6px rgba(17, 17, 17, 0.15);
+}
+
+.map-pin__label {
+  background-color: #111111;
+  color: #ffffff;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  padding: 4px 8px;
+}
+
+.map-placeholder__caption {
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted);
+  background-color: rgba(255, 255, 255, 0.9);
+  padding: 3px 6px;
+  border: 1px solid rgba(17, 17, 17, 0.2);
+}
+
+/* ==========================================================================
+   ПРАВАЯ КОЛОНКА: STICKY-ВИДЖЕТ «КУПИТЬ БИЛЕТ»
+   ========================================================================== */
+
+.ticket-sidebar {
+  position: sticky;
+  top: 24px;
+}
+
+.ticket-card {
+  background-color: var(--bg);
+  border: 1px solid var(--border);
+  border-top: 6px solid var(--accent);
+  padding: 24px;
+}
+
+.ticket-card__header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 24px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.ticket-card__title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.ticket-card__price {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+/* Элементы формы */
+.form-group {
+  margin-bottom: 24px;
+}
+
+.form-label {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 8px;
+  color: var(--text);
+}
+
+.required-mark {
+  color: var(--accent);
+}
+
+.form-input {
+  width: 100%;
+  height: 44px;
+  padding: 0 12px;
+  font-family: var(--font-sans);
+  font-size: 15px;
+  color: var(--text);
+  background-color: var(--bg);
+  border: 1px solid var(--border);
+  transition: box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.form-input::placeholder {
+  color: var(--muted);
+}
+
+.form-input:focus {
+  outline: none;
+  border-color: var(--border);
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.form-input.is-invalid {
+  border-color: #d90429;
+  box-shadow: 0 0 0 2px #d90429;
+}
+
+.form-error {
+  margin: 6px 0 0 0;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: #d90429;
+}
+
+/* Список гостей */
+.guests-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.guests-header .form-label {
+  margin-bottom: 0;
+}
+
+.guests-hint {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.guests-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.guest-row {
+  display: flex;
+  align-items: stretch;
+}
+
+.guest-row .form-input {
+  flex: 1;
+}
+
+.btn-remove-guest {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  margin-left: -1px; /* Схлопываем смежную рамку 1px */
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.btn-remove-guest:hover:not(:disabled) {
+  background-color: var(--text);
+  color: var(--bg);
+}
+
+.btn-remove-guest:disabled,
+.btn-remove-guest[hidden] {
+  display: none;
+}
+
+.btn-add-guest {
+  width: 100%;
+  height: 40px;
+  background-color: transparent;
+  border: 1px dashed var(--border);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+}
+
+.btn-add-guest:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  background-color: var(--surface);
+}
+
+/* Главная кнопка отправки */
+.btn-primary {
+  width: 100%;
+  height: 50px;
+  background-color: var(--accent);
+  color: #ffffff;
+  border: 1px solid var(--border);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: filter 0.15s ease, transform 0.05s ease;
+}
+
+.btn-primary:hover:not(:disabled) {
+  filter: brightness(0.92);
+}
+
+.btn-primary:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.btn-primary:disabled {
+  background-color: var(--text);
+  color: #ffffff;
+  cursor: wait;
+  opacity: 0.85;
+}
+
+/* ==========================================================================
+   ЭКРАН ГОТОВОГО БИЛЕТА / QR
+   ========================================================================== */
+
+.ticket-success__badge {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  padding: 3px 8px;
+  background-color: var(--text);
+  color: var(--bg);
+  margin-bottom: 10px;
+}
+
+.ticket-success .ticket-card__title {
+  margin-bottom: 16px;
+}
+
+.ticket-summary {
+  margin: 0 0 20px 0;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  padding: 12px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ticket-summary__row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+}
+
+.ticket-summary__row dt {
+  font-family: var(--font-mono);
+  color: var(--muted);
+  flex-shrink: 0;
+}
+
+.ticket-summary__row dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+  word-break: break-word;
+}
+
+/* Контейнер QR с обязательной тихой зоной */
+.qr-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.qr-frame {
+  width: 232px;
+  height: 232px;
+  padding: 16px; /* Тихая зона вокруг QR-кода */
+  background-color: #ffffff;
+  border: 2px solid var(--accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.qr-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
+.ticket-uuid {
+  margin-top: 10px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: 0.02em;
+  text-align: center;
+  word-break: break-all;
+}
+
+.ticket-notice {
+  margin: 0 0 20px 0;
+  font-size: 13px;
+  color: var(--muted);
+  text-align: center;
+  line-height: 1.4;
+}
+
+.ticket-notice strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.ticket-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.btn-secondary {
+  width: 100%;
+  height: 44px;
+  background-color: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.btn-secondary:hover {
+  background-color: var(--text);
+  color: var(--bg);
+}
+
+.btn-ghost {
+  width: 100%;
+  height: 40px;
+  background-color: transparent;
+  color: var(--muted);
+  border: 1px solid transparent;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.btn-ghost:hover {
+  color: var(--text);
+  border-color: var(--border);
+}
+
+/* ==========================================================================
+   АДАПТИВНОСТЬ (МОБИЛЬНЫЕ <= 820px)
+   ========================================================================== */
+
+@media (max-width: 820px) {
+  .container {
+    padding: 0 16px;
+  }
+
+  .page-layout {
+    grid-template-columns: 1fr;
+    gap: 32px;
+    padding-top: 28px;
+    padding-bottom: 48px;
+  }
+
+  .ticket-sidebar {
+    position: static;
+  }
+
+  .map-card__canvas {
+    height: 300px;
+  }
+
+  .ticket-card {
+    padding: 20px;
+  }
+}
