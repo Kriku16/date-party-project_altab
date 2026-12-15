@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- JINJA2: {{ site.title | default('БЮРО СОБЫТИЙ — Афиша и архив мероприятий') }} -->
+  <title>БЮРО СОБЫТИЙ — Афиша и архив мероприятий</title>
+
+  <!-- Шрифты Inter и JetBrains Mono с кириллицей -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+
+  <!-- JINJA2: В продакшене заменить на {{ url_for('static', path='css/style.css') }} -->
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<!--
+  JINJA2: Базовый акцентный цвет задаётся на <body> и динамически меняется при наведении/фокусе на карточках:
+  <body style="--accent: {{ default_accent | default('#ff4d00') }};" data-default-accent="{{ default_accent | default('#ff4d00') }}">
+-->
+<body style="--accent: #ff4d00;" data-default-accent="#ff4d00">
+
+  <!-- Общая шапка -->
+  <header class="site-header">
+    <div class="container site-header__inner">
+      <!-- JINJA2: {{ company_name | default('БЮРО / СОБЫТИЯ') }} -->
+      <a href="index.html" class="site-logo">
+        БЮРО <span class="site-logo__accent">/</span> СОБЫТИЯ
+      </a>
+      <nav class="site-nav" aria-label="Основная навигация">
+        <a href="#events" class="site-nav__link">Афиша</a>
+        <a href="#recaps" class="site-nav__link">Архив</a>
+        <a href="#contacts" class="site-nav__link">Контакты</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero-блок с названием компании и манифестом -->
+    <section class="editorial-hero" aria-labelledby="hero-title">
+      <div class="container">
+        <div class="editorial-hero__top">
+          <span class="editorial-hero__kicker">
+            <span class="editorial-hero__swatch" aria-hidden="true"></span>
+            <!-- JINJA2: {{ company_kicker | default('НЕЗАВИСИМОЕ БЮРО СОБЫТИЙ') }} -->
+            НЕЗАВИСИМОЕ БЮРО СОБЫТИЙ
+          </span>
+          <span class="editorial-hero__meta">
+            <!-- JINJA2: {{ hero_edition | default('СЕЗОН · АРХИВ · БИЛЕТЫ') }} -->
+            СЕЗОН · АРХИВ · БИЛЕТЫ
+          </span>
+        </div>
+
+        <div class="editorial-hero__grid">
+          <h1 id="hero-title" class="editorial-hero__title">
+            <!-- JINJA2: {{ company_name | default('БЮРО СОБЫТИЙ') }} -->
+            БЮРО СОБЫТИЙ
+          </h1>
+          <div>
+            <span class="editorial-hero__accent-bar" aria-hidden="true"></span>
+            <p class="editorial-hero__manifesto">
+              <!-- JINJA2: {{ company_manifesto | default('Собираем локальные вечера, камерные концерты, ночные перформансы и визуальные встречи в нестандартных пространствах. Строгая сетка, живой звук, персональный QR-вход.') }} -->
+              Собираем локальные вечера, камерные концерты, ночные перформансы и визуальные встречи в нестандартных пространствах. Строгая сетка, живой звук, персональный QR-вход.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Секция «Афиша» -->
+    <section id="events" class="page-section" aria-labelledby="events-heading">
+      <div class="container">
+        <div class="section-header">
+          <h2 id="events-heading" class="section-header__title">Афиша</h2>
+          <span class="section-header__meta" id="events-counter">
+            <!-- JINJA2: {{ events | length }} СОБЫТИЙ -->
+            4 СОБЫТИЯ
+          </span>
+        </div>
+
+        <!--
+          JINJA2: При серверном рендеринге можно рендерить карточки циклом {% for event in events %}
+          и задать <div class="events-grid" data-ssr-rendered="true">, чтобы main.js не перезаписывал DOM.
+          Поля каждого event: id, title, short_date_badge, venue_name, teaser, price_formatted, accent_color.
+        -->
+        <div class="events-grid" id="events-grid">
+          <article class="event-card" data-event-id="1" data-accent="#ff4d00" style="--card-accent: #ff4d00;">
+            <div>
+              <div class="event-card__top">
+                <span class="event-card__index">№ 01</span>
+                <span class="event-card__badge">24 ОКТЯБРЯ / 21:00</span>
+              </div>
+              <h3 class="event-card__title">
+                <a href="event.html?id=1" class="event-card__link">
+                  НОЧЬ ИНДУСТРИАЛЬНОЙ АКУСТИКИ: МОДУЛЬНЫЙ СИНТЕЗ И СВЕТ
+                </a>
+              </h3>
+              <p class="event-card__venue">Цех «Кристалл», Корпус 4 · 24 октября 2026</p>
+              <p class="event-card__teaser">
+                Шесть саунд-артистов на аналоговых модульных системах и стробоскопический свет в промышленном зале.
+              </p>
+            </div>
+            <div class="event-card__footer">
+              <span class="event-card__price">2 500 ₽ / гость</span>
+              <span class="event-card__cta">Открыть и купить →</span>
+            </div>
+          </article>
+
+          <article class="event-card" data-event-id="2" data-accent="#0055ff" style="--card-accent: #0055ff;">
+            <div>
+              <div class="event-card__top">
+                <span class="event-card__index">№ 02</span>
+                <span class="event-card__badge">07 НОЯБРЯ / 19:30</span>
+              </div>
+              <h3 class="event-card__title">
+                <a href="event.html?id=2" class="event-card__link">
+                  ШВЕЙЦАРСКАЯ СЕТКА В ДВИЖЕНИИ: ЛЕКТОРИЙ И ПОСТЕР-ШОУ
+                </a>
+              </h3>
+              <p class="event-card__venue">Типография «Форма», Зал № 2 · 7 ноября 2026</p>
+              <p class="event-card__teaser">
+                Разбор типографических систем, живая печать плакатов и разговор о минимализме в культурных институциях.
+              </p>
+            </div>
+            <div class="event-card__footer">
+              <span class="event-card__price">1 800 ₽ / гость</span>
+              <span class="event-card__cta">Открыть и купить →</span>
+            </div>
+          </article>
+
+          <article class="event-card" data-event-id="3" data-accent="#0a8754" style="--card-accent: #0a8754;">
+            <div>
+              <div class="event-card__top">
+                <span class="event-card__index">№ 03</span>
+                <span class="event-card__badge">21 НОЯБРЯ / 22:00</span>
+              </div>
+              <h3 class="event-card__title">
+                <a href="event.html?id=3" class="event-card__link">
+                  ТЕПЛИЦА № 9: ЭЛЕКТРОАКУСТИКА И БОТАНИЧЕСКИЙ СВЕТ
+                </a>
+              </h3>
+              <p class="event-card__venue">Оранжерея на Плющихе · 21 ноября 2026</p>
+              <p class="event-card__teaser">
+                Поздний вечер среди тропических растений с виниловыми сетами, полевыми записями и тёплой подсветкой.
+              </p>
+            </div>
+            <div class="event-card__footer">
+              <span class="event-card__price">3 000 ₽ / гость</span>
+              <span class="event-card__cta">Открыть и купить →</span>
+            </div>
+          </article>
+
+          <article class="event-card" data-event-id="4" data-accent="#c81d4e" style="--card-accent: #c81d4e;">
+            <div>
+              <div class="event-card__top">
+                <span class="event-card__index">№ 04</span>
+                <span class="event-card__badge">12 ДЕКАБРЯ / 20:00</span>
+              </div>
+              <h3 class="event-card__title">
+                <a href="event.html?id=4" class="event-card__link">
+                  КИНОПЛЁНКА 16 ММ И ЖИВОЙ САУНДТРЕК
+                </a>
+              </h3>
+              <p class="event-card__venue">Кинозал «Маяк», Малая сцена · 12 декабря 2026</p>
+              <p class="event-card__teaser">
+                Показ редких короткометражных работ на 16-миллиметровой плёнке с импровизацией на синтезаторах и виолончели.
+              </p>
+            </div>
+            <div class="event-card__footer">
+              <span class="event-card__price">2 200 ₽ / гость</span>
+              <span class="event-card__cta">Открыть и купить →</span>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Секция «Как это было» / реклама прошлых мероприятий -->
+    <section id="recaps" class="page-section" aria-labelledby="recaps-heading">
+      <div class="container">
+        <div class="section-header">
+          <h2 id="recaps-heading" class="section-header__title">Как это было</h2>
+          <span class="section-header__meta">АРХИВ ФОТО И ВИДЕО</span>
+        </div>
+
+        <!--
+          JINJA2: Цикл по материалам из админки/Яндекс Облака:
+          {% for recap in recaps %}
+            recap.type ('photo' | 'video'), recap.url, recap.poster_url, recap.caption
+          {% endfor %}
+          При SSR добавьте data-ssr-rendered="true" на #recaps-grid.
+        -->
+        <div class="recaps-grid" id="recaps-grid">
+          <figure class="recap-card recap-card--featured" data-recap-type="video">
+            <div class="recap-card__media">
+              <button
+                type="button"
+                class="recap-card__video-trigger"
+                data-video-src="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4"
+                data-video-title="РЕКАП #01 — НОЧЬ ИНДУСТРИАЛЬНОЙ АКУСТИКИ"
+                aria-label="Открыть видео: Рекап с ночи индустриальной акустики"
+              >
+                <img
+                  src="https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=1200&q=80"
+                  alt="Световая инсталляция и пульты на ночном событии"
+                  class="recap-card__img"
+                  loading="lazy"
+                >
+                <span class="recap-card__play-badge">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <polygon points="5,3 20,12 5,21"></polygon>
+                  </svg>
+                  Смотреть видео · 01:15
+                </span>
+              </button>
+            </div>
+            <figcaption class="recap-card__caption-wrap">
+              <p class="recap-card__caption">01 / Рекап ночного сета: модульный синтез и свет в цеху</p>
+              <span class="recap-card__type">VIDEO</span>
+            </figcaption>
+          </figure>
+
+          <figure class="recap-card" data-recap-type="photo">
+            <div class="recap-card__media">
+              <img
+                src="https://images.unsplash.com/photo-1501281668745-f7f57925c3b4?auto=format&fit=crop&w=900&q=80"
+                alt="Зрители на вечернем событии в зале"
+                class="recap-card__img"
+                loading="lazy"
+              >
+            </div>
+            <figcaption class="recap-card__caption-wrap">
+              <p class="recap-card__caption">02 / Полный зал на осеннем открытии сезона</p>
+              <span class="recap-card__type">PHOTO</span>
+            </figcaption>
+          </figure>
+
+          <figure class="recap-card" data-recap-type="photo">
+            <div class="recap-card__media">
+              <img
+                src="https://images.unsplash.com/photo-1598488035139-bdbb2231ce04?auto=format&fit=crop&w=900&q=80"
+                alt="Аппаратура и саундчек перед началом программы"
+                class="recap-card__img"
+                loading="lazy"
+              >
+            </div>
+            <figcaption class="recap-card__caption-wrap">
+              <p class="recap-card__caption">03 / Саундчек и настройка звука до запуска гостей</p>
+              <span class="recap-card__type">PHOTO</span>
+            </figcaption>
+          </figure>
+
+          <figure class="recap-card" data-recap-type="video">
+            <div class="recap-card__media">
+              <button
+                type="button"
+                class="recap-card__video-trigger"
+                data-video-src="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4"
+                data-video-title="РЕКАП #04 — ФРАГМЕНТЫ С ПОСТЕР-ШОУ"
+                aria-label="Открыть видео: Фрагменты с постер-шоу"
+              >
+                <img
+                  src="https://images.unsplash.com/photo-1561070791-2526d30994b5?auto=format&fit=crop&w=900&q=80"
+                  alt="Печатные постеры и дизайн-материалы на выставке"
+                  class="recap-card__img"
+                  loading="lazy"
+                >
+                <span class="recap-card__play-badge">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <polygon points="5,3 20,12 5,21"></polygon>
+                  </svg>
+                  Видео · 00:50
+                </span>
+              </button>
+            </div>
+            <figcaption class="recap-card__caption-wrap">
+              <p class="recap-card__caption">04 / Фрагменты с постер-шоу и лектория</p>
+              <span class="recap-card__type">VIDEO</span>
+            </figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- Модальное окно для воспроизведения видео-рекапов -->
+    <div id="video-modal" class="video-modal" role="dialog" aria-modal="true" aria-labelledby="video-modal-title" hidden>
+      <div class="video-modal__dialog">
+        <div class="video-modal__header">
+          <h3 id="video-modal-title" class="video-modal__title">Видеоархив</h3>
+          <button type="button" id="video-modal-close" class="video-modal__close" aria-label="Закрыть видео">
+            ×
+          </button>
+        </div>
+        <div class="video-modal__body">
+          <video id="video-modal-player" class="video-modal__player" controls preload="metadata" playsinline>
+            Ваш браузер не поддерживает воспроизведение видео.
+          </video>
+        </div>
+      </div>
+    </div>
+
+    <!-- Секция «Контакты, соцсети и партнёры» -->
+    <section id="contacts" class="page-section" aria-labelledby="contacts-heading">
+      <div class="container">
+        <div class="section-header">
+          <h2 id="contacts-heading" class="section-header__title">Контакты и партнёры</h2>
+          <span class="section-header__meta">СВЯЗЬ И КОЛЛАБОРАЦИИ</span>
+        </div>
+
+        <div class="contacts-grid">
+          <!-- Блок контактов (редактируется из админки) -->
+          <div class="info-block">
+            <h3 class="info-block__label">Контакты бюро</h3>
+            <!-- JINJA2: {{ contacts.email }} -->
+            <p class="info-block__text">
+              <a href="mailto:hello@buro-sobytiy.ru" class="info-block__link">hello@buro-sobytiy.ru</a>
+            </p>
+            <!-- JINJA2: {{ contacts.phone }} -->
+            <p class="info-block__text">
+              <a href="tel:+74950000000" class="info-block__link">+7 (495) 000-00-00</a>
+            </p>
+            <!-- JINJA2: {{ contacts.office_address }} -->
+            <p class="info-block__text" style="color: var(--muted); font-family: var(--font-mono); font-size: 12px;">
+              Офис: Москва, Самокатная ул., 4, стр. 9
+            </p>
+          </div>
+
+          <!-- Соцсети (редактируется из админки: name, url, icon) -->
+          <div class="info-block">
+            <h3 class="info-block__label">Соцсети</h3>
+            <!-- JINJA2: {% for s in socials %} -->
+            <ul class="socials-list" id="socials-list">
+              <li>
+                <a href="https://t.me/buro_sobytiy" target="_blank" rel="noopener noreferrer" class="social-link">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path d="M22 2L11 13"></path>
+                    <path d="M22 2L15 22L11 13L2 9L22 2Z"></path>
+                  </svg>
+                  <span>Telegram</span>
+                </a>
+              </li>
+              <li>
+                <a href="https://vk.com/buro_sobytiy" target="_blank" rel="noopener noreferrer" class="social-link">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <rect x="3" y="5" width="18" height="14"></rect>
+                    <path d="M8 10h2l2 4 2-4h2"></path>
+                  </svg>
+                  <span>VKontakte</span>
+                </a>
+              </li>
+              <li>
+                <a href="https://instagram.com" target="_blank" rel="noopener noreferrer" class="social-link">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <rect x="3" y="3" width="18" height="18"></rect>
+                    <circle cx="12" cy="12" r="4"></circle>
+                  </svg>
+                  <span>Instagram</span>
+                </a>
+              </li>
+            </ul>
+          </div>
+
+          <!-- Партнёры (редактируется из админки: name, logo_url, site_url) -->
+          <div class="info-block">
+            <h3 class="info-block__label">Партнёры</h3>
+            <!-- JINJA2: {% for partner in partners %} -->
+            <div class="partners-grid" id="partners-grid">
+              <a href="https://example.com" target="_blank" rel="noopener noreferrer" class="partner-item">
+                <span>ЦЕХ «КРИСТАЛЛ»</span>
+              </a>
+              <a href="https://example.com" target="_blank" rel="noopener noreferrer" class="partner-item">
+                <span>ТИПОГРАФИЯ «ФОРМА»</span>
+              </a>
+              <a href="https://example.com" target="_blank" rel="noopener noreferrer" class="partner-item">
+                <span>АКУСТИКА LAB</span>
+              </a>
+              <a href="https://example.com" target="_blank" rel="noopener noreferrer" class="partner-item">
+                <span>КИНОЗАЛ «МАЯК»</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container site-footer__inner">
+      <!-- JINJA2: {{ company_name | default('БЮРО СОБЫТИЙ') }} · {{ current_year | default('2026') }} -->
+      <span>БЮРО СОБЫТИЙ · 2026</span>
+      <span>DATE-PARTY-PROJECT_ALTAB</span>
+    </div>
+  </footer>
+
+  <!-- JINJA2: В продакшене заменить на {{ url_for('static', path='js/main.js') }} -->
+  <script src="js/main.js"></script>
+</body>
+</html>
