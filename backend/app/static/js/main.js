@@ -8,25 +8,55 @@
   'use strict';
 
   const ACCENT_STORAGE_KEY = 'buro_selected_accent_by_id';
+  const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
 
-  const DEFAULT_ACCENT =
+  function isSafeHexColor(value) {
+    return typeof value === 'string' && HEX_COLOR_RE.test(value.trim());
+  }
+
+  function sanitizeHexColor(value, fallback) {
+    if (isSafeHexColor(value)) return value.trim();
+    if (isSafeHexColor(fallback)) return fallback.trim();
+    return '#ff4d00';
+  }
+
+  function isSafeMediaUrl(rawUrl) {
+    if (!rawUrl || typeof rawUrl !== 'string') return false;
+    const trimmed = rawUrl.trim();
+    if (!trimmed) return false;
+    if (/^\/(?:uploads|static)\/[a-zA-Z0-9_./-]+$/.test(trimmed)) {
+      return true;
+    }
+    try {
+      const parsed = new URL(trimmed, window.location.origin);
+      return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+    } catch (_err) {
+      return false;
+    }
+  }
+
+  const rawBodyAccent =
     document.body.getAttribute('data-default-accent') ||
-    getComputedStyle(document.body).getPropertyValue('--accent').trim() ||
-    '#ff4d00';
+    getComputedStyle(document.body).getPropertyValue('--accent').trim();
+
+  const DEFAULT_ACCENT = sanitizeHexColor(rawBodyAccent, '#ff4d00');
 
   let activeLockedAccent = null;
 
   window.setAccentColor = function (hex) {
-    if (!hex) return;
-    document.body.style.setProperty('--accent', hex);
+    if (!isSafeHexColor(hex)) return;
+    document.body.style.setProperty('--accent', hex.trim());
   };
 
   function persistEventAccent(eventId, accentHex) {
-    if (!eventId || !accentHex) return;
+    if (!eventId || !isSafeHexColor(accentHex)) return;
     try {
-      const payload = JSON.stringify({ id: String(eventId), accent: String(accentHex) });
+      const payload = JSON.stringify({
+        id: String(eventId),
+        accent: String(accentHex.trim())
+      });
       sessionStorage.setItem(ACCENT_STORAGE_KEY, payload);
-    } catch (err) {
+    } catch (_err) {
       // Игнорируем ограничения sessionStorage
     }
   }
@@ -135,12 +165,13 @@
     grid.innerHTML = events
       .map((ev, idx) => {
         const indexNum = String(idx + 1).padStart(2, '0');
-        const accent = escapeHtml(ev.accent_color || DEFAULT_ACCENT);
-        const eventUrl = `/events/${encodeURIComponent(ev.id)}`;
+        const accent = escapeHtml(sanitizeHexColor(ev.accent_color, DEFAULT_ACCENT));
+        const safeId = /^\d+$/.test(String(ev.id ?? '')) ? String(ev.id) : '';
+        const eventUrl = safeId ? `/events/${encodeURIComponent(safeId)}` : '#';
         const priceLabel = ev.price_formatted || '';
 
         return `
-          <article class="event-card" data-event-id="${escapeHtml(ev.id)}" data-accent="${accent}" style="--card-accent: ${accent};">
+          <article class="event-card" data-event-id="${escapeHtml(safeId)}" data-accent="${accent}" style="--card-accent: ${accent};">
             <div>
               <div class="event-card__top">
                 <span class="event-card__index">№ ${indexNum}</span>
@@ -177,21 +208,25 @@
     grid.innerHTML = recaps
       .map((item) => {
         const featuredClass = item.featured ? ' recap-card--featured' : '';
-        const typeLabel = item.type === 'video' ? 'VIDEO' : 'PHOTO';
+        const isVideo = item.type === 'video';
+        const typeLabel = isVideo ? 'VIDEO' : 'PHOTO';
+        const safeUrl = isSafeMediaUrl(item.url) ? item.url.trim() : '';
+        const safePoster = isSafeMediaUrl(item.poster_url) ? item.poster_url.trim() : '';
 
-        if (item.type === 'video') {
+        if (isVideo) {
+          const imgSrc = safePoster || safeUrl;
           return `
             <figure class="recap-card${featuredClass}" data-recap-type="video">
               <div class="recap-card__media">
                 <button
                   type="button"
                   class="recap-card__video-trigger"
-                  data-video-src="${escapeHtml(item.url)}"
+                  data-video-src="${escapeHtml(safeUrl)}"
                   data-video-title="${escapeHtml(item.caption)}"
                   aria-label="Открыть видео: ${escapeHtml(item.caption)}"
                 >
                   <img
-                    src="${escapeHtml(item.poster_url || item.url)}"
+                    src="${escapeHtml(imgSrc)}"
                     alt="${escapeHtml(item.caption)}"
                     class="recap-card__img"
                     loading="lazy"
@@ -216,7 +251,7 @@
           <figure class="recap-card${featuredClass}" data-recap-type="photo">
             <div class="recap-card__media">
               <img
-                src="${escapeHtml(item.url)}"
+                src="${escapeHtml(safeUrl)}"
                 alt="${escapeHtml(item.caption)}"
                 class="recap-card__img"
                 loading="lazy"
@@ -245,7 +280,7 @@
       const card = event.target.closest('.event-card');
       if (!card) return;
       const accent = card.getAttribute('data-accent');
-      if (accent) {
+      if (isSafeHexColor(accent)) {
         window.setAccentColor(accent);
       }
     }, true);
@@ -262,9 +297,9 @@
       const card = event.target.closest('.event-card');
       if (!card) return;
       const accent = card.getAttribute('data-accent');
-      if (accent) {
-        activeLockedAccent = accent;
-        window.setAccentColor(accent);
+      if (isSafeHexColor(accent)) {
+        activeLockedAccent = accent.trim();
+        window.setAccentColor(activeLockedAccent);
       }
     });
 
@@ -285,7 +320,7 @@
       const eventId = card.getAttribute('data-event-id');
       const accent = card.getAttribute('data-accent');
 
-      if (accent) {
+      if (isSafeHexColor(accent)) {
         window.setAccentColor(accent);
         persistEventAccent(eventId, accent);
       }
@@ -308,7 +343,7 @@
 
       const eventId = card.getAttribute('data-event-id');
       const accent = card.getAttribute('data-accent');
-      if (accent) {
+      if (isSafeHexColor(accent)) {
         window.setAccentColor(accent);
         persistEventAccent(eventId, accent);
       }
@@ -332,9 +367,9 @@
     let lastTrigger = null;
 
     function openModal(src, title, triggerEl) {
-      if (!src) return;
+      if (!isSafeMediaUrl(src)) return;
       lastTrigger = triggerEl || null;
-      player.src = src;
+      player.src = src.trim();
       if (titleEl && title) {
         titleEl.textContent = title;
       }

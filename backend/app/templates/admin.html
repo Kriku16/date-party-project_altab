@@ -134,6 +134,7 @@
         </h1>
       </div>
       <form method="post" action="/admin/logout">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
         <button type="submit" class="admin-btn">Выйти</button>
       </form>
     </div>
@@ -149,6 +150,7 @@
     <div class="admin-box">
       <h2>{{ "Редактировать мероприятие #" ~ event_to_edit.id if event_to_edit else "Добавить мероприятие" }}</h2>
       <form method="post" action="/admin/events/save">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
         {% if event_to_edit %}
           <input type="hidden" name="event_id" value="{{ event_to_edit.id }}" />
         {% endif %}
@@ -261,6 +263,7 @@
     <div class="admin-box">
       <h2>Добавить рекап (фото или видео)</h2>
       <form method="post" action="/admin/recaps/add" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
         <div class="admin-grid-2">
           <div class="admin-field">
             <label>Заголовок (title)</label>
@@ -317,6 +320,7 @@
     <div class="admin-box">
       <h2>Добавить партнёра</h2>
       <form method="post" action="/admin/partners/add">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
         <div class="admin-grid-3">
           <div class="admin-field">
             <label>Название партнёра</label>
@@ -339,6 +343,7 @@
     <div class="admin-box">
       <h2>Добавить контакт или соцсеть</h2>
       <form method="post" action="/admin/contacts/add">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
         <div class="admin-grid-2">
           <div class="admin-field">
             <label>Название (например, Telegram, VK, Билетный бот)</label>

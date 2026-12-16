@@ -1,12 +1,6 @@
 import base64
-import hashlib
-import hmac
-import io
 import os
-import smtplib
-import uuid
 from contextlib import asynccontextmanager
-from email.message import EmailMessage
 from pathlib import Path as _Path
 from typing import List, Optional
 
@@ -19,15 +13,30 @@ if _env_file.exists():
         _k, _v = _line.split("=", 1)
         os.environ.setdefault(_k.strip(), _v.strip().strip('"').strip("'"))
 
-import qrcode
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, Field
 
+from app.security import (
+    COOKIE_NAME,
+    COOKIE_SECURE,
+    SESSION_TTL_SECONDS,
+    SecurityHeadersMiddleware,
+    generate_csrf_token,
+    get_client_ip,
+    is_authenticated,
+    is_login_rate_limited,
+    make_session_token,
+    record_login_failure,
+    reset_login_attempts,
+    verify_admin_credentials,
+    verify_csrf_token,
+)
 from app.storage import (
     BASE_DIR,
+    MAX_VIDEO_BYTES,
     UPLOAD_DIR,
     add_contact,
     add_partner,
@@ -43,6 +52,11 @@ from app.storage import (
     save_ticket,
     upload_media_bytes,
 )
+from app.ticket_service import (
+    fetch_ticket_uuid,
+    generate_qr_png_bytes,
+    send_ticket_email,
+)
 
 
 @asynccontextmanager
@@ -52,90 +66,34 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="DATE — Event Company", lifespan=lifespan)
+app.add_middleware(SecurityHeadersMiddleware)
 app.mount("/static", StaticFiles(directory=str(BASE_DIR / "static")), name="static")
 app.mount("/uploads", StaticFiles(directory=str(UPLOAD_DIR)), name="uploads")
 templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
 
 COMPANY_NAME = os.getenv("COMPANY_NAME", "DATE")
 
-ADMIN_USERNAME = os.getenv("ADMIN_USERNAME", "admin")
-ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "admin123")
-ADMIN_SECRET = os.getenv("ADMIN_SECRET", "dev-secret-key-change-me")
-COOKIE_NAME = "admin_session"
-
 
 class TicketRequest(BaseModel):
-    event_id: int
+    event_id: int = Field(gt=0)
     email: EmailStr
-    names: List[str]
+    names: List[str] = Field(min_length=1, max_length=20)
 
 
-def make_session_token(username: str) -> str:
-    sig = hmac.new(
-        ADMIN_SECRET.encode("utf-8"), username.encode("utf-8"), hashlib.sha256
-    ).hexdigest()
-    return f"{username}:{sig}"
-
-
-def is_authenticated(request: Request) -> bool:
-    token = request.cookies.get(COOKIE_NAME)
-    if not token or ":" not in token:
+def _parse_bool_form(value: Optional[str]) -> bool:
+    if value is None:
         return False
-    username, sig = token.split(":", 1)
-    expected_sig = hmac.new(
-        ADMIN_SECRET.encode("utf-8"), username.encode("utf-8"), hashlib.sha256
-    ).hexdigest()
-    return username == ADMIN_USERNAME and hmac.compare_digest(sig, expected_sig)
+    return str(value).strip().lower() in {"1", "true", "on", "yes"}
 
 
-def fetch_ticket_uuid(names: List[str]) -> str:
-    # TODO: заменить на реальный вызов внешнего сервиса (HTTP GET или gRPC) по ТЗ,
-    # передав cleaned_names и получив подтверждённый UUID билета.
-    _ = names
-    return str(uuid.uuid4())
-
-
-def generate_qr_png_bytes(data: str) -> bytes:
-    qr = qrcode.QRCode(version=1, box_size=8, border=4)
-    qr.add_data(data)
-    qr.make(fit=True)
-    img = qr.make_image(fill_color="black", back_color="white")
-
-    buffer = io.BytesIO()
-    img.save(buffer, format="PNG")
-    return buffer.getvalue()
-
-
-def send_ticket_email(
-    to_email: str, event_title: str, ticket_uuid: str, qr_png: bytes
-) -> bool:
-    # TODO: при необходимости настроить шаблон письма и SMTP_* переменные в .env.
-    smtp_host = os.getenv("SMTP_HOST")
-    smtp_port = int(os.getenv("SMTP_PORT", "587"))
-    smtp_user = os.getenv("SMTP_USER")
-    smtp_password = os.getenv("SMTP_PASSWORD")
-    smtp_from = os.getenv("SMTP_FROM") or smtp_user
-
-    if not smtp_host or not smtp_user or not smtp_password:
-        return False
-
-    msg = EmailMessage()
-    msg["Subject"] = f"Ваш билет на «{event_title}»"
-    msg["From"] = smtp_from
-    msg["To"] = to_email
-    msg.set_content(
-        f"Спасибо за оформление билета на «{event_title}»!\n"
-        f"Код билета (UUID): {ticket_uuid}\n"
-        f"QR-код прикреплен к письму."
-    )
-    msg.add_attachment(qr_png, maintype="image", subtype="png", filename="ticket-qr.png")
-
-    with smtplib.SMTP(smtp_host, smtp_port) as server:
-        server.starttls()
-        server.login(smtp_user, smtp_password)
-        server.send_message(msg)
-
-    return True
+def _require_admin_and_csrf(request: Request, csrf_token: str) -> None:
+    if not is_authenticated(request):
+        raise HTTPException(status_code=401, detail="Требуется вход в админку")
+    if not verify_csrf_token(request, csrf_token):
+        raise HTTPException(
+            status_code=403,
+            detail="Недействительный CSRF-токен. Обновите страницу админки и повторите действие.",
+        )
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -155,6 +113,8 @@ def home(request: Request):
 
 @app.get("/events/{event_id}", response_class=HTMLResponse)
 def event_detail(request: Request, event_id: int):
+    if event_id <= 0:
+        raise HTTPException(status_code=404, detail="Мероприятие не найдено")
     event = get_event(event_id)
     if not event:
         raise HTTPException(status_code=404, detail="Мероприятие не найдено")
@@ -180,19 +140,27 @@ def create_ticket(payload: TicketRequest):
     if not event:
         raise HTTPException(status_code=404, detail="Мероприятие не найдено")
 
-    cleaned_names = [name.strip() for name in payload.names if name.strip()]
+    cleaned_names = [name.strip()[:120] for name in payload.names if name.strip()]
     if not cleaned_names:
         raise HTTPException(status_code=400, detail="Укажите хотя бы одно имя гостя")
 
-    ticket_uuid = fetch_ticket_uuid(cleaned_names)
+    try:
+        ticket_uuid = fetch_ticket_uuid(
+            names=cleaned_names,
+            event_id=payload.event_id,
+            customer_email=str(payload.email),
+        )
+    except RuntimeError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
     qr_png = generate_qr_png_bytes(ticket_uuid)
     qr_base64 = base64.b64encode(qr_png).decode("utf-8")
-    email_sent = send_ticket_email(payload.email, event["title"], ticket_uuid, qr_png)
+    email_sent = send_ticket_email(str(payload.email), event["title"], ticket_uuid, qr_png)
 
     save_ticket(
         event_id=payload.event_id,
         names=cleaned_names,
-        email=payload.email,
+        email=str(payload.email),
         external_uuid=ticket_uuid,
         email_sent=email_sent,
     )
@@ -201,7 +169,7 @@ def create_ticket(payload: TicketRequest):
         "uuid": ticket_uuid,
         "qr_image_base64": f"data:image/png;base64,{qr_base64}",
         "email_sent": email_sent,
-        "email": payload.email,
+        "email": str(payload.email),
         "names": cleaned_names,
     }
 
@@ -224,6 +192,7 @@ def admin_panel(request: Request, edit_id: Optional[int] = None):
         {
             "request": request,
             "company_name": COMPANY_NAME,
+            "csrf_token": generate_csrf_token(request),
             "events": events,
             "recaps": list_recaps(),
             "partners": list_partners(),
@@ -245,16 +214,33 @@ def admin_login(
     username: str = Form(...),
     password: str = Form(...),
 ):
-    if username == ADMIN_USERNAME and password == ADMIN_PASSWORD:
+    client_ip = get_client_ip(request)
+    if is_login_rate_limited(client_ip):
+        return templates.TemplateResponse(
+            "admin_login.html",
+            {
+                "request": request,
+                "company_name": COMPANY_NAME,
+                "error": "Слишком много попыток входа. Повторите через несколько минут.",
+            },
+            status_code=429,
+        )
+
+    if verify_admin_credentials(username, password):
+        reset_login_attempts(client_ip)
         response = RedirectResponse(url="/admin", status_code=303)
         response.set_cookie(
             key=COOKIE_NAME,
             value=make_session_token(username),
+            max_age=SESSION_TTL_SECONDS,
+            path="/admin",
             httponly=True,
             samesite="lax",
+            secure=COOKIE_SECURE,
         )
         return response
 
+    record_login_failure(client_ip)
     return templates.TemplateResponse(
         "admin_login.html",
         {
@@ -267,15 +253,17 @@ def admin_login(
 
 
 @app.post("/admin/logout")
-def admin_logout():
+def admin_logout(request: Request, csrf_token: str = Form(...)):
+    _require_admin_and_csrf(request, csrf_token)
     response = RedirectResponse(url="/admin", status_code=303)
-    response.delete_cookie(COOKIE_NAME)
+    response.delete_cookie(COOKIE_NAME, path="/admin")
     return response
 
 
 @app.post("/admin/events/save")
 def admin_save_event(
     request: Request,
+    csrf_token: str = Form(...),
     event_id: Optional[int] = Form(default=None),
     title: str = Form(...),
     date: str = Form(...),
@@ -294,8 +282,7 @@ def admin_save_event(
     paragraphs: str = Form(default=""),
     is_past: Optional[str] = Form(default=None),
 ):
-    if not is_authenticated(request):
-        raise HTTPException(status_code=401, detail="Требуется вход в админку")
+    _require_admin_and_csrf(request, csrf_token)
 
     saved = save_event(
         title=title,
@@ -314,7 +301,7 @@ def admin_save_event(
         price_formatted=price_formatted,
         teaser=teaser,
         paragraphs=paragraphs,
-        is_past=bool(is_past),
+        is_past=_parse_bool_form(is_past),
     )
     if event_id and not saved:
         raise HTTPException(status_code=404, detail="Мероприятие не найдено")
@@ -325,6 +312,7 @@ def admin_save_event(
 @app.post("/admin/recaps/add")
 async def admin_add_recap(
     request: Request,
+    csrf_token: str = Form(...),
     title: str = Form(...),
     media_type: str = Form(...),
     url: str = Form(default=""),
@@ -334,52 +322,66 @@ async def admin_add_recap(
     duration_label: str = Form(default=""),
     featured: Optional[str] = Form(default=None),
 ):
-    if not is_authenticated(request):
-        raise HTTPException(status_code=401, detail="Требуется вход в админку")
+    _require_admin_and_csrf(request, csrf_token)
 
     final_url = url.strip()
     if file and file.filename:
-        content = await file.read()
+        content = await file.read(MAX_VIDEO_BYTES + 1)
         if content:
-            final_url = upload_media_bytes(content, file.filename, file.content_type)
+            try:
+                final_url = upload_media_bytes(content, file.filename, file.content_type)
+            except ValueError as exc:
+                raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     if not final_url:
         raise HTTPException(status_code=400, detail="Укажите ссылку или выберите файл")
 
-    add_recap(
-        title=title,
-        media_type=media_type,
-        url=final_url,
-        caption=caption,
-        poster_url=poster_url,
-        duration_label=duration_label,
-        featured=bool(featured),
-    )
+    try:
+        add_recap(
+            title=title,
+            media_type=media_type,
+            url=final_url,
+            caption=caption,
+            poster_url=poster_url,
+            duration_label=duration_label,
+            featured=_parse_bool_form(featured),
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
     return RedirectResponse(url="/admin", status_code=303)
 
 
 @app.post("/admin/partners/add")
 def admin_add_partner(
     request: Request,
+    csrf_token: str = Form(...),
     name: str = Form(...),
     url: str = Form(...),
     logo_url: str = Form(default=""),
 ):
-    if not is_authenticated(request):
-        raise HTTPException(status_code=401, detail="Требуется вход в админку")
+    _require_admin_and_csrf(request, csrf_token)
 
-    add_partner(name=name, url=url, logo_url=logo_url)
+    try:
+        add_partner(name=name, url=url, logo_url=logo_url)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
     return RedirectResponse(url="/admin", status_code=303)
 
 
 @app.post("/admin/contacts/add")
 def admin_add_contact(
     request: Request,
+    csrf_token: str = Form(...),
     label: str = Form(...),
     value_or_url: str = Form(...),
 ):
-    if not is_authenticated(request):
-        raise HTTPException(status_code=401, detail="Требуется вход в админку")
+    _require_admin_and_csrf(request, csrf_token)
 
-    add_contact(label=label, value_or_url=value_or_url)
+    try:
+        add_contact(label=label, value_or_url=value_or_url)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
     return RedirectResponse(url="/admin", status_code=303)

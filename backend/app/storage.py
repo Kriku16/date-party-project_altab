@@ -2,7 +2,7 @@ import json
 import os
 import urllib.parse
 import uuid
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -21,6 +21,8 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import declarative_base, sessionmaker
 
+from app.security import sanitize_hex_color, sanitize_url
+
 BASE_DIR = Path(__file__).resolve().parent
 UPLOAD_DIR = BASE_DIR / "uploads"
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
@@ -35,6 +37,15 @@ Base = declarative_base()
 DEFAULT_YANDEX_MAPS_URL = (
     "https://yandex.ru/maps/?text=Калининград%2C%20улица%20Станочная%2C%2012"
 )
+DEFAULT_MEDIA_URL = (
+    "https://images.unsplash.com/photo-1501281668745-f7f57925c3b4?auto=format&fit=crop&w=900&q=80"
+)
+
+MAX_IMAGE_BYTES = 5 * 1024 * 1024
+MAX_VIDEO_BYTES = 25 * 1024 * 1024
+
+ALLOWED_IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".gif"}
+ALLOWED_VIDEO_EXTS = {".mp4", ".webm", ".mov"}
 
 
 class EventModel(Base):
@@ -57,7 +68,7 @@ class EventModel(Base):
     teaser = Column(Text, nullable=True)
     paragraphs_json = Column(Text, nullable=True)
     is_past = Column(Boolean, default=False)
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
 
 
 class RecapModel(Base):
@@ -72,7 +83,7 @@ class RecapModel(Base):
     duration_label = Column(String(50), nullable=True)
     featured = Column(Boolean, default=False)
     event_id = Column(Integer, ForeignKey("events.id"), nullable=True)
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
 
 
 class PartnerModel(Base):
@@ -102,7 +113,7 @@ class TicketModel(Base):
     customer_email = Column(String(255), nullable=False)
     external_uuid = Column(String(100), nullable=False, unique=True)
     email_sent = Column(Boolean, default=False)
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
 
 
 _SQLITE_COLUMN_MIGRATIONS: Dict[str, Dict[str, str]] = {
@@ -175,13 +186,13 @@ def _serialize_event(r: EventModel) -> Dict[str, Any]:
     if not paragraphs and r.description:
         paragraphs = _parse_paragraphs_text(r.description, r.description)
 
-    maps_url = (
-        r.yandex_maps_url
-        or (
-            f"https://yandex.ru/maps/?text={urllib.parse.quote_plus(address)}"
-            if address
-            else DEFAULT_YANDEX_MAPS_URL
-        )
+    fallback_maps = (
+        f"https://yandex.ru/maps/?text={urllib.parse.quote_plus(address)}"
+        if address
+        else DEFAULT_YANDEX_MAPS_URL
+    )
+    maps_url = sanitize_url(
+        r.yandex_maps_url, allow_relative_media=False, fallback=fallback_maps
     )
 
     return {
@@ -197,7 +208,7 @@ def _serialize_event(r: EventModel) -> Dict[str, Any]:
         "lat": r.lat or "",
         "lon": r.lon or "",
         "yandex_maps_url": maps_url,
-        "accent_color": r.accent_color or "#ff4d00",
+        "accent_color": sanitize_hex_color(r.accent_color, "#ff4d00"),
         "price_formatted": r.price_formatted or "",
         "teaser": r.teaser or r.description,
         "paragraphs": paragraphs,
@@ -206,14 +217,16 @@ def _serialize_event(r: EventModel) -> Dict[str, Any]:
 
 
 def _serialize_recap(r: RecapModel) -> Dict[str, Any]:
+    safe_url = sanitize_url(r.url, allow_relative_media=True, fallback=DEFAULT_MEDIA_URL)
+    safe_poster = sanitize_url(r.poster_url, allow_relative_media=True, fallback="")
     return {
         "id": r.id,
         "title": r.title,
         "type": r.media_type,
         "media_type": r.media_type,
-        "url": r.url,
+        "url": safe_url,
         "caption": r.caption or r.title,
-        "poster_url": r.poster_url or "",
+        "poster_url": safe_poster,
         "duration_label": r.duration_label or "",
         "featured": bool(r.featured),
         "event_id": r.event_id,
@@ -367,16 +380,59 @@ def init_db_and_seed() -> None:
         db.close()
 
 
+def _detect_media_kind_and_ext(
+    file_bytes: bytes, filename: Optional[str], content_type: Optional[str]
+) -> tuple[str, str]:
+    ext = Path(filename or "").suffix.lower()
+    ct = (content_type or "").lower().strip()
+
+    # Проверка сигнатур файлов
+    if file_bytes.startswith(b"\xff\xd8\xff"):
+        return "image", ".jpg" if ext not in {".jpg", ".jpeg"} else ext
+    if file_bytes.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "image", ".png"
+    if file_bytes.startswith(b"GIF87a") or file_bytes.startswith(b"GIF89a"):
+        return "image", ".gif"
+    if len(file_bytes) >= 12 and file_bytes[:4] == b"RIFF" and file_bytes[8:12] == b"WEBP":
+        return "image", ".webp"
+    if len(file_bytes) >= 8 and file_bytes[4:8] == b"ftyp":
+        return "video", ".mp4" if ext not in ALLOWED_VIDEO_EXTS else ext
+    if file_bytes.startswith(b"\x1a\x45\xdf\xa3"):
+        return "video", ".webm"
+
+    # Запасная проверка по расширению и content_type (исключая SVG/HTML)
+    if ext in ALLOWED_IMAGE_EXTS and ct in {"image/jpeg", "image/png", "image/webp", "image/gif", ""}:
+        return "image", ext
+    if ext in ALLOWED_VIDEO_EXTS and ct in {"video/mp4", "video/webm", "video/quicktime", ""}:
+        return "video", ext
+
+    raise ValueError("Неподдерживаемый или небезопасный формат файла")
+
+
 def upload_media_bytes(
     file_bytes: bytes, filename: Optional[str], content_type: Optional[str]
 ) -> str:
     """
-    Загружает файл в Яндекс Object Storage (S3), если заданы переменные окружения YC_*.
-    Иначе сохраняет файл локально в app/uploads и возвращает путь /uploads/...
+    Проверяет размер и тип файла, загружает в Яндекс Object Storage (S3),
+    если заданы YC_*, иначе сохраняет локально в app/uploads.
     """
-    ext = Path(filename or "").suffix.lower()
-    if not ext:
-        ext = ".mp4" if (content_type or "").startswith("video/") else ".jpg"
+    kind, ext = _detect_media_kind_and_ext(file_bytes, filename, content_type)
+    max_bytes = MAX_VIDEO_BYTES if kind == "video" else MAX_IMAGE_BYTES
+    if len(file_bytes) > max_bytes:
+        limit_mb = max_bytes // (1024 * 1024)
+        raise ValueError(f"Файл превышает допустимый размер ({limit_mb} МБ)")
+
+    safe_content_type = {
+        ".jpg": "image/jpeg",
+        ".jpeg": "image/jpeg",
+        ".png": "image/png",
+        ".webp": "image/webp",
+        ".gif": "image/gif",
+        ".mp4": "video/mp4",
+        ".webm": "video/webm",
+        ".mov": "video/quicktime",
+    }.get(ext, "application/octet-stream")
+
     object_key = f"media/{uuid.uuid4().hex}{ext}"
 
     bucket = os.getenv("YC_BUCKET_NAME")
@@ -386,7 +442,6 @@ def upload_media_bytes(
     region_name = os.getenv("YC_REGION", "ru-central1")
 
     if bucket and access_key and secret_key:
-        # TODO: при необходимости скорректировать политику публичного доступа или CDN/presigned URL бакета.
         s3 = boto3.client(
             "s3",
             endpoint_url=endpoint_url,
@@ -398,7 +453,7 @@ def upload_media_bytes(
             Bucket=bucket,
             Key=object_key,
             Body=file_bytes,
-            ContentType=content_type or "application/octet-stream",
+            ContentType=safe_content_type,
         )
         return f"{endpoint_url.rstrip('/')}/{bucket}/{object_key}"
 
@@ -455,14 +510,14 @@ def save_event(
         clean_description = description.strip()
         clean_paragraphs = _parse_paragraphs_text(paragraphs, clean_description)
         clean_address = address.strip() or clean_location
-        clean_accent = (accent_color or "").strip() or "#ff4d00"
-        clean_maps_url = (
-            yandex_maps_url.strip()
-            or (
-                f"https://yandex.ru/maps/?text={urllib.parse.quote_plus(clean_address)}"
-                if clean_address
-                else DEFAULT_YANDEX_MAPS_URL
-            )
+        clean_accent = sanitize_hex_color(accent_color, "#ff4d00")
+        fallback_maps = (
+            f"https://yandex.ru/maps/?text={urllib.parse.quote_plus(clean_address)}"
+            if clean_address
+            else DEFAULT_YANDEX_MAPS_URL
+        )
+        clean_maps_url = sanitize_url(
+            yandex_maps_url, allow_relative_media=False, fallback=fallback_maps
         )
 
         if event_id:
@@ -536,14 +591,17 @@ def add_recap(
     try:
         clean_type = "video" if media_type == "video" else "photo"
         clean_title = title.strip()
-        clean_url = url.strip()
+        clean_url = sanitize_url(url, allow_relative_media=True, fallback="")
+        if not clean_url:
+            raise ValueError("Некорректный URL медиафайла")
+        clean_poster = sanitize_url(poster_url, allow_relative_media=True, fallback="")
         clean_caption = caption.strip() or clean_title
         r = RecapModel(
             title=clean_title,
             media_type=clean_type,
             url=clean_url,
             caption=clean_caption,
-            poster_url=poster_url.strip() or None,
+            poster_url=clean_poster or None,
             duration_label=duration_label.strip() or None,
             featured=bool(featured),
             event_id=event_id,
@@ -564,8 +622,8 @@ def list_partners() -> List[Dict[str, Any]]:
             {
                 "id": r.id,
                 "name": r.name,
-                "url": r.url,
-                "logo_url": r.logo_url or "",
+                "url": sanitize_url(r.url, allow_relative_media=False, fallback="#"),
+                "logo_url": sanitize_url(r.logo_url, allow_relative_media=True, fallback=""),
             }
             for r in rows
         ]
@@ -576,10 +634,14 @@ def list_partners() -> List[Dict[str, Any]]:
 def add_partner(name: str, url: str, logo_url: str = "") -> Dict[str, Any]:
     db = SessionLocal()
     try:
+        clean_url = sanitize_url(url, allow_relative_media=False, fallback="")
+        if not clean_url:
+            raise ValueError("Ссылка партнёра должна начинаться с http:// или https://")
+        clean_logo = sanitize_url(logo_url, allow_relative_media=True, fallback="")
         r = PartnerModel(
             name=name.strip(),
-            url=url.strip(),
-            logo_url=logo_url.strip() or None,
+            url=clean_url,
+            logo_url=clean_logo or None,
         )
         db.add(r)
         db.commit()
@@ -602,7 +664,9 @@ def list_contacts() -> List[Dict[str, Any]]:
         for r in rows:
             item: Dict[str, Any] = {"id": r.id, "label": r.label}
             if r.url:
-                item["url"] = r.url
+                safe_u = sanitize_url(r.url, allow_relative_media=False, fallback="")
+                if safe_u:
+                    item["url"] = safe_u
             if r.value:
                 item["value"] = r.value
             result.append(item)
@@ -616,8 +680,11 @@ def add_contact(label: str, value_or_url: str) -> Dict[str, Any]:
     try:
         raw = value_or_url.strip()
         clean_label = label.strip()
-        if raw.startswith("http://") or raw.startswith("https://"):
-            r = ContactModel(label=clean_label, url=raw, value=None)
+        if raw.lower().startswith(("http://", "https://")):
+            safe_u = sanitize_url(raw, allow_relative_media=False, fallback="")
+            if not safe_u:
+                raise ValueError("Некорректная ссылка")
+            r = ContactModel(label=clean_label, url=safe_u, value=None)
             db.add(r)
             db.commit()
             db.refresh(r)

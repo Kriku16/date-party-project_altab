@@ -1,0 +1,33 @@
+# Секреты и локальные конфиги (шаблон .env.example оставляем)
+.env
+backend/.env
+*.env
+!.env.example
+!backend/.env.example
+
+# Локальные базы данных SQLite
+*.db
+*.sqlite
+*.sqlite3
+
+# Локально загруженные файлы (если медиа хранятся на диске, а не в Git)
+backend/app/uploads/*
+!backend/app/uploads/.gitkeep
+
+# Python / FastAPI
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+env/
+.pytest_cache/
+.ruff_cache/
+
+# Окружение редактора и системы
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db

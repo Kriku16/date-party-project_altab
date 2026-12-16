@@ -29,7 +29,6 @@
   const summaryTotal = document.getElementById('summary-total');
   const noticeEmail = document.getElementById('notice-email');
   const ticketNoticeEl = successView ? successView.querySelector('.ticket-notice') : null;
-  const defaultNoticeHtml = ticketNoticeEl ? ticketNoticeEl.innerHTML : '';
   const ticketUuidEl = document.getElementById('ticket-uuid');
   const qrImage = document.getElementById('qr-image');
   const downloadQrBtn = document.getElementById('download-qr-btn');
@@ -60,7 +59,18 @@
 
   function formatGuestCountLabel(count) {
     const n = Math.max(1, Number(count) || 1);
-    return `${n} гость`;
+    const mod100 = n % 100;
+    const mod10 = n % 10;
+
+    let word = 'гостей';
+    if (mod100 < 11 || mod100 > 14) {
+      if (mod10 === 1) {
+        word = 'гость';
+      } else if (mod10 >= 2 && mod10 <= 4) {
+        word = 'гостя';
+      }
+    }
+    return `${n} ${word}`;
   }
 
   function updateGuestCounterDisplay(count) {
@@ -111,33 +121,46 @@
     }
   }
 
-  function addGuestRow() {
-    if (!guestsList) return;
-    guestRowCounter += 1;
-    const inputId = `guest-input-${guestRowCounter}`;
+  function buildGuestRowElement(rowIndex, hideRemove) {
+    const inputId = `guest-input-${rowIndex}`;
 
     const row = document.createElement('div');
     row.className = 'guest-row';
     row.setAttribute('data-guest-row', '');
 
-    row.innerHTML = `
-      <label class="sr-only" for="${inputId}">Имя и фамилия гостя ${guestRowCounter}</label>
-      <input
-        type="text"
-        id="${inputId}"
-        name="guests[]"
-        class="form-input guest-input"
-        placeholder="Имя и фамилия гостя"
-        required
-      >
-      <button
-        type="button"
-        class="btn-remove-guest"
-        aria-label="Удалить гостя"
-        title="Удалить гостя"
-      >×</button>
-    `;
+    const label = document.createElement('label');
+    label.className = 'sr-only';
+    label.setAttribute('for', inputId);
+    label.textContent = `Имя и фамилия гостя ${rowIndex}`;
 
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.id = inputId;
+    input.name = 'guests[]';
+    input.className = 'form-input guest-input';
+    input.placeholder = 'Имя и фамилия гостя';
+    input.required = true;
+
+    const removeBtn = document.createElement('button');
+    removeBtn.type = 'button';
+    removeBtn.className = 'btn-remove-guest';
+    removeBtn.setAttribute('aria-label', 'Удалить гостя');
+    removeBtn.setAttribute('title', 'Удалить гостя');
+    removeBtn.textContent = '×';
+    if (hideRemove) {
+      removeBtn.hidden = true;
+    }
+
+    row.appendChild(label);
+    row.appendChild(input);
+    row.appendChild(removeBtn);
+    return row;
+  }
+
+  function addGuestRow() {
+    if (!guestsList) return;
+    guestRowCounter += 1;
+    const row = buildGuestRowElement(guestRowCounter, false);
     guestsList.appendChild(row);
     syncGuestsState();
 
@@ -178,26 +201,7 @@
 
     const rows = Array.from(guestsList.querySelectorAll('[data-guest-row]'));
     if (rows.length === 0) {
-      guestsList.innerHTML = `
-        <div class="guest-row" data-guest-row>
-          <label class="sr-only" for="guest-input-1">Имя и фамилия гостя 1</label>
-          <input
-            type="text"
-            id="guest-input-1"
-            name="guests[]"
-            class="form-input guest-input"
-            placeholder="Имя и фамилия гостя"
-            required
-          >
-          <button
-            type="button"
-            class="btn-remove-guest"
-            aria-label="Удалить гостя"
-            title="Удалить гостя"
-            hidden
-          >×</button>
-        </div>
-      `;
+      guestsList.appendChild(buildGuestRowElement(1, true));
     } else {
       rows.forEach((row, index) => {
         if (index > 0) {
@@ -267,26 +271,35 @@
     return isValid;
   }
 
+  function setDefaultNotice(emailValue) {
+    if (!ticketNoticeEl) return;
+    ticketNoticeEl.textContent = '';
+    const prefix = document.createTextNode('QR-код также отправлен на ');
+    const strong = document.createElement('strong');
+    strong.id = 'notice-email';
+    strong.textContent = emailValue || '—';
+    ticketNoticeEl.appendChild(prefix);
+    ticketNoticeEl.appendChild(strong);
+  }
+
   function updateEmailNotice(emailValue, emailSent) {
     if (!ticketNoticeEl) return;
     if (emailSent === false) {
-      ticketNoticeEl.innerHTML =
-        `QR-код сформирован, но письмо на <strong>${escapeText(emailValue)}</strong> не отправлено (SMTP не настроен). Скачайте QR выше.`;
-    } else if (defaultNoticeHtml) {
-      ticketNoticeEl.innerHTML = defaultNoticeHtml;
-      const targetStrong = document.getElementById('notice-email');
-      if (targetStrong) {
-        targetStrong.textContent = emailValue;
-      }
+      ticketNoticeEl.textContent = '';
+      ticketNoticeEl.appendChild(document.createTextNode('QR-код сформирован, но письмо на '));
+      const strong = document.createElement('strong');
+      strong.textContent = emailValue;
+      ticketNoticeEl.appendChild(strong);
+      ticketNoticeEl.appendChild(
+        document.createTextNode(' не отправлено (SMTP не настроен). Скачайте QR выше.')
+      );
+    } else {
+      setDefaultNotice(emailValue);
     }
   }
 
-  function escapeText(value) {
-    return String(value ?? '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;');
+  function isSafeQrDataUrl(src) {
+    return typeof src === 'string' && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(src);
   }
 
   if (addGuestBtn) {
@@ -372,7 +385,7 @@
         const resolvedNames = Array.isArray(data.names) && data.names.length ? data.names : names;
         const resolvedEmail = data.email || email;
         const resolvedUuid = data.uuid || '';
-        const resolvedQr = data.qr_image_base64 || '';
+        const resolvedQr = isSafeQrDataUrl(data.qr_image_base64) ? data.qr_image_base64 : '';
         const resolvedEmailSent = data.email_sent;
 
         currentTicketData = {
@@ -397,7 +410,7 @@
       } catch (err) {
         const fallbackMsg = isSsrEvent
           ? 'Ошибка соединения с сервером при оформлении билета.'
-          : 'Сервер недоступен при локальном открытии файла.';
+          : 'Не удалось связаться с сервером оформления билетов.';
         if (guestsError) {
           guestsError.textContent = fallbackMsg;
           guestsError.hidden = false;
@@ -420,9 +433,11 @@
   if (downloadQrBtn) {
     downloadQrBtn.addEventListener('click', function () {
       const src = (currentTicketData && currentTicketData.qrImageBase64) || (qrImage && qrImage.src) || '';
-      if (!src) return;
+      if (!isSafeQrDataUrl(src)) return;
 
-      const uuidPart = ((currentTicketData && currentTicketData.uuid) || 'ticket').slice(0, 8);
+      const uuidPart = ((currentTicketData && currentTicketData.uuid) || 'ticket')
+        .replace(/[^a-zA-Z0-9-]/g, '')
+        .slice(0, 8) || 'ticket';
       const link = document.createElement('a');
       link.href = src;
       link.download = `ticket-${uuidPart}.png`;
@@ -440,9 +455,7 @@
       resetGuestsToSingle();
       currentTicketData = null;
 
-      if (ticketNoticeEl && defaultNoticeHtml) {
-        ticketNoticeEl.innerHTML = defaultNoticeHtml;
-      }
+      setDefaultNotice('—');
       if (qrImage) {
         qrImage.removeAttribute('src');
       }

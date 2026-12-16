@@ -162,6 +162,9 @@ body.is-leaving {
 }
 
 .site-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
   font-family: var(--font-mono);
   font-weight: 700;
   font-size: 14px;
@@ -171,6 +174,14 @@ body.is-leaving {
   color: var(--text);
   white-space: nowrap;
   view-transition-name: site-logo;
+}
+
+.site-logo__img {
+  height: 30px;
+  width: auto;
+  display: block;
+  object-fit: contain;
+  border: 1px solid var(--border);
 }
 
 .site-logo__accent {

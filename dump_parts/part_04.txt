@@ -1,15 +1,11 @@
+## FILE: backend/app/static/js/main.js
+```js
 /**
  * Клиентский скрипт для главной страницы (index.html).
- *
- * ПРИМЕЧАНИЕ ДЛЯ БЭКЕНД-РАЗРАБОТЧИКА (Python / Jinja2 / FastAPI):
- * 1. Каталог берётся из window.BURO_DEMO_EVENTS / window.BURO_DEMO_RECAPS (js/data.js)
- *    с безопасным локальным fallback.
- *    Если разметка уже отрендерена на сервере через Jinja2, добавьте атрибут
- *    data-ssr-rendered="true" на #events-grid или #recaps-grid — скрипт пропустит перерисовку
- *    и оставит только интерактив смены --accent и модального плеера.
- * 2. Поля объектов согласованы с contracts.md и event.html.
+ * Уважает data-ssr-rendered="true" на #events-grid и #recaps-grid,
+ * управляет динамической сменой --accent при наведении/фокусе на карточках
+ * и модальным окном просмотра видео-рекапов.
  */
-
 (function () {
   'use strict';
 
@@ -40,138 +36,54 @@
   const FALLBACK_EVENTS = [
     {
       id: 1,
-      title: 'НОЧЬ ИНДУСТРИАЛЬНОЙ АКУСТИКИ: МОДУЛЬНЫЙ СИНТЕЗ И СВЕТ',
-      short_date_badge: '24 ОКТЯБРЯ / 21:00',
-      venue_name: 'Цех «Кристалл», Корпус 4',
-      full_datetime: '24 октября 2026, 21:00 – 04:00',
-      address: 'Москва, Самокатная ул., 4, стр. 9',
-      lat: 55.7520,
-      lon: 37.6775,
-      yandex_maps_url: '[https://yandex.ru/maps/?text=Москва,+Самокатная+улица,+4с9](https://yandex.ru/maps/?text=Москва,+Самокатная+улица,+4с9)',
-      accent_color: '#ff4d00',
-      price: 2500,
-      price_formatted: '2 500 ₽ / гость',
-      teaser: 'Шесть саунд-артистов на аналоговых модульных системах и стробоскопический свет в промышленном зале.',
-      paragraphs: [
-        'Экспериментальный аудиовизуальный перформанс в пространстве бывшего промышленного цеха. Шесть независимых саунд-артистов представят живые сеты на аналоговых модульных системах, синхронизированные со стробоскопическими световыми инсталляциями.',
-        'Количество мест строго ограничено акустической вместимостью зала. Вход осуществляется исключительно по именным электронным билетам с индивидуальным QR-кодом. На входе потребуется документ, удостоверяющий личность.'
-      ]
+      title: 'DATE A MAGICAL NEW YEAR',
+      short_date_badge: '19 ДЕКАБРЯ / 22:00',
+      venue_name: 'Клуб «Вагонка»',
+      full_datetime: '19 декабря 2026, 22:00',
+      address: 'Калининград, ул. Станочная, 12 (клуб «Вагонка»)',
+      lat: '54.7063',
+      lon: '20.5078',
+      yandex_maps_url: 'https://yandex.ru/maps/?text=Калининград%2C%20улица%20Станочная%2C%2012',
+      accent_color: '#d90429',
+      price_formatted: 'Первая пачка 500 ₽ · Вторая 600 ₽ · Третья 700 ₽ · Четвёртая 800 ₽ · На входе от 900 ₽',
+      teaser: 'Атмосфера волшебства, предновогодняя сказка, бар с коктейлями, подарки на входе и со сцены, шоу-программа. Дресс-код: «после Хэллоуина».'
     },
     {
       id: 2,
-      title: 'ШВЕЙЦАРСКАЯ СЕТКА В ДВИЖЕНИИ: ЛЕКТОРИЙ И ПОСТЕР-ШОУ',
-      short_date_badge: '07 НОЯБРЯ / 19:30',
-      venue_name: 'Типография «Форма», Зал № 2',
-      full_datetime: '7 ноября 2026, 19:30 – 23:30',
-      address: 'Москва, ул. Большая Полянка, 28, стр. 1',
-      lat: 55.7346,
-      lon: 37.6184,
-      yandex_maps_url: '[https://yandex.ru/maps/?text=Москва,+Большая+Полянка,+28с1](https://yandex.ru/maps/?text=Москва,+Большая+Полянка,+28с1)',
+      title: 'DATE: HAPPY NEW YEAR',
+      short_date_badge: '28 ДЕКАБРЯ / 23:00',
+      venue_name: 'Клуб «Вагонка»',
+      full_datetime: '28 декабря 2026, вход в 23:00',
+      address: 'Калининград, ул. Станочная, 12 (клуб «Вагонка»)',
+      lat: '54.7063',
+      lon: '20.5078',
+      yandex_maps_url: 'https://yandex.ru/maps/?text=Калининград%2C%20улица%20Станочная%2C%2012',
       accent_color: '#0055ff',
-      price: 1800,
-      price_formatted: '1 800 ₽ / гость',
-      teaser: 'Разбор типографических систем, живая печать плакатов и разговор о минимализме в культурных институциях.',
-      paragraphs: [
-        'Вечер посвящён жёсткой модульной сетке, контрастной типографике и практическим приёмам редакционного дизайна в афишах и навигации событий.',
-        'В программе — разбор архивных постеров, живая демонстрация печати и сессия вопросов с дизайнерами.'
-      ]
-    },
-    {
-      id: 3,
-      title: 'ТЕПЛИЦА № 9: ЭЛЕКТРОАКУСТИКА И БОТАНИЧЕСКИЙ СВЕТ',
-      short_date_badge: '21 НОЯБРЯ / 22:00',
-      venue_name: 'Оранжерея на Плющихе',
-      full_datetime: '21 ноября 2026, 22:00 – 03:00',
-      address: 'Москва, 1-й Вражский пер., 4',
-      lat: 55.7368,
-      lon: 37.5752,
-      yandex_maps_url: '[https://yandex.ru/maps/?text=Москва,+1-й+Вражский+переулок,+4](https://yandex.ru/maps/?text=Москва,+1-й+Вражский+переулок,+4)',
-      accent_color: '#0a8754',
-      price: 3000,
-      price_formatted: '3 000 ₽ / гость',
-      teaser: 'Поздний вечер среди тропических растений с виниловыми сетами, полевыми записями и тёплой подсветкой.',
-      paragraphs: [
-        'Камерное ночное событие в стеклянной оранжерее с акцентом на глубокую электронику, полевые записи и точечную световую драматургию.',
-        'Вход по предпродаже с персональным QR-кодом. Просьба выбирать удобную обувь для прогулки по галереям.'
-      ]
-    },
-    {
-      id: 4,
-      title: 'КИНОПЛЁНКА 16 ММ И ЖИВОЙ САУНДТРЕК',
-      short_date_badge: '12 ДЕКАБРЯ / 20:00',
-      venue_name: 'Кинозал «Маяк», Малая сцена',
-      full_datetime: '12 декабря 2026, 20:00 – 23:45',
-      address: 'Москва, Басманный тупик, 6А, стр. 1',
-      lat: 55.7641,
-      lon: 37.6648,
-      yandex_maps_url: '[https://yandex.ru/maps/?text=Москва,+Басманный+тупик,+6Ас1](https://yandex.ru/maps/?text=Москва,+Басманный+тупик,+6Ас1)',
-      accent_color: '#c81d4e',
-      price: 2200,
-      price_formatted: '2 200 ₽ / гость',
-      teaser: 'Показ редких короткометражных работ на 16-миллиметровой плёнке с импровизацией на синтезаторах и виолончели.',
-      paragraphs: [
-        'Программа экспериментального кино с проекцией на 16 мм и живым музыкальным сопровождением в реальном времени.',
-        'Каждому гостю выдаётся именной электронный билет — проверьте правильность написания имени и фамилии при оформлении.'
-      ]
+      price_formatted: 'Предпродажа 600 ₽ (закуска, напитки, интерактив) · В день мероприятия 800 ₽',
+      teaser: '«Настоящая зимняя сказка»: живые диджеи, интерактивные инсталляции, танцы до утра. Символ вечеринки — омела. Дресс-код: пышные платья / строгий стиль.'
     }
   ];
 
   const FALLBACK_RECAPS = [
     {
       id: 101,
-      event_id: 1,
       type: 'video',
-      url: '[https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4](https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4)',
-      poster_url: '[https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=1200&q=80](https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=1200&q=80)',
-      caption: '01 / Рекап ночного сета: модульный синтез и свет в цеху',
+      url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
+      poster_url: 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=1200&q=80',
+      caption: '01 / Главный рекап ночи DATE в клубе «Вагонка»',
       duration_label: '01:15',
       featured: true
     },
     {
       id: 102,
-      event_id: 2,
       type: 'photo',
-      url: '[https://images.unsplash.com/photo-1501281668745-f7f57925c3b4?auto=format&fit=crop&w=900&q=80](https://images.unsplash.com/photo-1501281668745-f7f57925c3b4?auto=format&fit=crop&w=900&q=80)',
+      url: 'https://images.unsplash.com/photo-1501281668745-f7f57925c3b4?auto=format&fit=crop&w=900&q=80',
       poster_url: '',
-      caption: '02 / Полный зал на осеннем открытии сезона',
+      caption: '02 / Атмосфера и гости вечеринки DATE',
       duration_label: '',
-      featured: false
-    },
-    {
-      id: 103,
-      event_id: 1,
-      type: 'photo',
-      url: '[https://images.unsplash.com/photo-1598488035139-bdbb2231ce04?auto=format&fit=crop&w=900&q=80](https://images.unsplash.com/photo-1598488035139-bdbb2231ce04?auto=format&fit=crop&w=900&q=80)',
-      poster_url: '',
-      caption: '03 / Саундчек и настройка звука до запуска гостей',
-      duration_label: '',
-      featured: false
-    },
-    {
-      id: 104,
-      event_id: 2,
-      type: 'video',
-      url: '[https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4](https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4)',
-      poster_url: '[https://images.unsplash.com/photo-1561070791-2526d30994b5?auto=format&fit=crop&w=900&q=80](https://images.unsplash.com/photo-1561070791-2526d30994b5?auto=format&fit=crop&w=900&q=80)',
-      caption: '04 / Фрагменты с постер-шоу и лектория',
-      duration_label: '00:50',
       featured: false
     }
   ];
-
-  const eventsData =
-    Array.isArray(window.BURO_DEMO_EVENTS) && window.BURO_DEMO_EVENTS.length
-      ? window.BURO_DEMO_EVENTS
-      : Array.isArray(window.DEMO_EVENTS) && window.DEMO_EVENTS.length
-      ? window.DEMO_EVENTS
-      : FALLBACK_EVENTS;
-
-  const recapsData =
-    Array.isArray(window.BURO_DEMO_RECAPS) && window.BURO_DEMO_RECAPS.length
-      ? window.BURO_DEMO_RECAPS
-      : FALLBACK_RECAPS;
-
-  window.DEMO_EVENTS = eventsData;
 
   function escapeHtml(value) {
     return String(value ?? '')
@@ -180,11 +92,6 @@
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;')
       .replace(/'/g, '&#39;');
-  }
-
-  function formatRubles(amount) {
-    const num = Number(amount) || 0;
-    return `${new Intl.NumberFormat('ru-RU').format(num).replace(/[\u00a0\u202f]/g, ' ')} ₽`;
   }
 
   function animateEventsCounter(targetCount) {
@@ -222,7 +129,8 @@
     if (!grid) return;
 
     if (grid.getAttribute('data-ssr-rendered') === 'true') {
-      animateEventsCounter(events.length);
+      const ssrCount = grid.querySelectorAll('.event-card').length;
+      animateEventsCounter(ssrCount || events.length);
       return;
     }
 
@@ -230,9 +138,8 @@
       .map((ev, idx) => {
         const indexNum = String(idx + 1).padStart(2, '0');
         const accent = escapeHtml(ev.accent_color || DEFAULT_ACCENT);
-        const eventUrl = `event.html?id=${encodeURIComponent(ev.id)}`;
-        const priceLabel =
-          ev.price_formatted || (typeof ev.price === 'number' ? `${formatRubles(ev.price)} / гость` : '');
+        const eventUrl = `/events/${encodeURIComponent(ev.id)}`;
+        const priceLabel = ev.price_formatted || '';
 
         return `
           <article class="event-card" data-event-id="${escapeHtml(ev.id)}" data-accent="${accent}" style="--card-accent: ${accent};">
@@ -257,6 +164,10 @@
       .join('');
 
     animateEventsCounter(events.length);
+    document.dispatchEvent(new CustomEvent('content:rendered'));
+    if (typeof window.initMotionReveal === 'function') {
+      window.initMotionReveal();
+    }
   }
 
   function renderRecaps(recaps) {
@@ -282,7 +193,7 @@
                   aria-label="Открыть видео: ${escapeHtml(item.caption)}"
                 >
                   <img
-                    src="${escapeHtml(item.poster_url)}"
+                    src="${escapeHtml(item.poster_url || item.url)}"
                     alt="${escapeHtml(item.caption)}"
                     class="recap-card__img"
                     loading="lazy"
@@ -321,6 +232,11 @@
         `;
       })
       .join('');
+
+    document.dispatchEvent(new CustomEvent('content:rendered'));
+    if (typeof window.initMotionReveal === 'function') {
+      window.initMotionReveal();
+    }
   }
 
   function bindAccentInteractions() {
@@ -463,6 +379,16 @@
     });
   }
 
+  const eventsData =
+    Array.isArray(window.BURO_DEMO_EVENTS) && window.BURO_DEMO_EVENTS.length
+      ? window.BURO_DEMO_EVENTS
+      : FALLBACK_EVENTS;
+
+  const recapsData =
+    Array.isArray(window.BURO_DEMO_RECAPS) && window.BURO_DEMO_RECAPS.length
+      ? window.BURO_DEMO_RECAPS
+      : FALLBACK_RECAPS;
+
   renderEvents(eventsData);
   renderRecaps(recapsData);
   bindAccentInteractions();
@@ -473,3 +399,213 @@
     window.initMotionReveal();
   }
 })();
+```
+## FILE: backend/app/static/js/motion.js
+```js
+/**
+ * Анимации появления блоков при скролле (IntersectionObserver + MutationObserver),
+ * а также безопасный MPA page-transition fallback для браузеров без View Transitions API.
+ */
+(function () {
+  'use strict';
+
+  const reduceMotion = Boolean(
+    window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
+
+  if (reduceMotion) {
+    document.documentElement.classList.remove('has-motion');
+    if (document.body) {
+      document.body.classList.remove('is-leaving', 'is-entering');
+    }
+    window.initMotionReveal = function () {};
+    return;
+  }
+
+  const hasObserver = 'IntersectionObserver' in window;
+  if (hasObserver) {
+    document.documentElement.classList.add('has-motion');
+  }
+
+  const REVEAL_SELECTORS = [
+    '.section-header',
+    '.event-card',
+    '.recap-card',
+    '.info-block',
+    '.editorial-hero__manifesto',
+    '.event-header',
+    '.map-card',
+    '.ticket-card'
+  ];
+
+  const STAGGER_GRIDS = [
+    '.events-grid',
+    '.recaps-grid',
+    '.contacts-grid'
+  ];
+
+  const observer = hasObserver
+    ? new IntersectionObserver(
+        function (entries) {
+          entries.forEach(function (entry) {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('is-visible');
+              observer.unobserve(entry.target);
+            }
+          });
+        },
+        {
+          threshold: 0.08,
+          rootMargin: '0px 0px -28px 0px'
+        }
+      )
+    : null;
+
+  function markRevealTargets(root) {
+    if (!hasObserver) return;
+    const scope = root && typeof root.querySelectorAll === 'function' ? root : document;
+    const selectorString = REVEAL_SELECTORS.join(',');
+
+    const targets = Array.from(scope.querySelectorAll(selectorString));
+    if (scope !== document && scope.matches && scope.matches(selectorString)) {
+      targets.unshift(scope);
+    }
+
+    targets.forEach(function (el) {
+      if (!el.hasAttribute('data-reveal')) {
+        el.setAttribute('data-reveal', '');
+      }
+    });
+
+    document.querySelectorAll(STAGGER_GRIDS.join(',')).forEach(function (grid) {
+      Array.from(grid.children).forEach(function (child, index) {
+        child.style.setProperty('--reveal-delay', `${Math.min(index * 65, 280)}ms`);
+      });
+    });
+  }
+
+  function observeRevealTargets() {
+    if (!hasObserver || !observer) return;
+    const viewportCutoff = window.innerHeight * 0.94;
+
+    document.querySelectorAll('[data-reveal]:not(.is-visible)').forEach(function (el) {
+      if (el.dataset.revealObserved === 'true') return;
+
+      const rect = el.getBoundingClientRect();
+      if (rect.height > 0 && rect.top < viewportCutoff && rect.bottom > 0) {
+        requestAnimationFrame(function () {
+          el.classList.add('is-visible');
+        });
+      } else {
+        el.dataset.revealObserved = 'true';
+        observer.observe(el);
+      }
+    });
+  }
+
+  function initMotionReveal() {
+    if (!hasObserver) return;
+    markRevealTargets(document);
+    observeRevealTargets();
+  }
+
+  window.initMotionReveal = initMotionReveal;
+
+  function bindPageTransitionFallback() {
+    const supportsNativeVT = 'onpagereveal' in window || CSS.supports('view-transition-name: none');
+    if (supportsNativeVT) return;
+
+    window.addEventListener('pageshow', function () {
+      document.body.classList.remove('is-leaving');
+      document.body.classList.add('is-entering');
+      setTimeout(function () {
+        document.body.classList.remove('is-entering');
+      }, 400);
+    });
+
+    document.addEventListener('click', function (event) {
+      if (
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey
+      ) {
+        return;
+      }
+
+      const link = event.target.closest('a[href]');
+      if (!link) return;
+
+      if (link.target === '_blank' || link.hasAttribute('download')) return;
+
+      const rawHref = link.getAttribute('href');
+      if (!rawHref || rawHref.startsWith('#') || rawHref.startsWith('mailto:') || rawHref.startsWith('tel:')) {
+        return;
+      }
+
+      let targetUrl;
+      try {
+        targetUrl = new URL(link.href, window.location.href);
+      } catch (err) {
+        return;
+      }
+
+      if (targetUrl.origin !== window.location.origin) return;
+
+      const samePageHashOnly =
+        targetUrl.pathname === window.location.pathname &&
+        targetUrl.search === window.location.search &&
+        Boolean(targetUrl.hash);
+
+      if (samePageHashOnly) return;
+
+      event.preventDefault();
+      document.body.classList.remove('is-entering');
+      document.body.classList.add('is-leaving');
+
+      setTimeout(function () {
+        window.location.href = link.href;
+      }, 170);
+    });
+  }
+
+  document.addEventListener('content:rendered', function () {
+    requestAnimationFrame(initMotionReveal);
+  });
+
+  let mutationScheduled = false;
+  const mutationObserver = hasObserver
+    ? new MutationObserver(function (mutations) {
+        const hasAddedNodes = mutations.some(function (m) {
+          return m.addedNodes && m.addedNodes.length > 0;
+        });
+        if (!hasAddedNodes || mutationScheduled) return;
+
+        mutationScheduled = true;
+        requestAnimationFrame(function () {
+          mutationScheduled = false;
+          initMotionReveal();
+        });
+      })
+    : null;
+
+  function start() {
+    initMotionReveal();
+    bindPageTransitionFallback();
+    if (mutationObserver && document.body) {
+      mutationObserver.observe(document.body, {
+        childList: true,
+        subtree: true
+      });
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', start);
+  } else {
+    start();
+  }
+})();
+```
