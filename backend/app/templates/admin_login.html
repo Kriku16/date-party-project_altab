@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Вход в админку — {{ company_name }}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/style.css" />
+  <style>
+    .login-box {
+      max-width: 440px;
+      margin: 64px auto;
+      border: 1px solid var(--border);
+      border-top: 6px solid var(--accent);
+      padding: 24px;
+      background: var(--bg);
+    }
+    .login-box h1 {
+      margin: 0 0 16px;
+      font-size: 24px;
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+    .login-field {
+      margin-bottom: 14px;
+    }
+    .login-field label {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+    .login-field input {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+    }
+    .login-error {
+      border: 1px solid #d90429;
+      color: #d90429;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      padding: 10px 12px;
+      margin-bottom: 14px;
+    }
+  </style>
+</head>
+<body style="--accent: #ff4d00;">
+  <div class="login-box">
+    <p><a href="/" class="back-link">← На главную</a></p>
+    <h1>Вход в админку · {{ company_name }}</h1>
+
+    {% if error %}
+      <div class="login-error" role="alert">{{ error }}</div>
+    {% endif %}
+
+    <form method="post" action="/admin/login">
+      <div class="login-field">
+        <label for="admin-username">Логин</label>
+        <input id="admin-username" type="text" name="username" required autocomplete="username" />
+      </div>
+      <div class="login-field">
+        <label for="admin-password">Пароль</label>
+        <input id="admin-password" type="password" name="password" required autocomplete="current-password" />
+      </div>
+      <button type="submit" class="btn-primary">
+        <span class="btn-primary__text">Войти</span>
+      </button>
+    </form>
+  </div>
+</body>
+</html>

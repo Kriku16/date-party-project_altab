@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ event.title }} — {{ company_name }}</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body style="--accent: {{ event.accent_color or '#ff4d00' }};" data-default-accent="{{ event.accent_color or '#ff4d00' }}">
+
+  <header class="site-header">
+    <div class="container site-header__inner">
+      <a href="/" class="site-logo">
+        {{ company_name }} <span class="site-logo__accent">/</span> СОБЫТИЯ
+      </a>
+      <nav class="site-nav" aria-label="Основная навигация">
+        <a href="/#events" class="site-nav__link">Афиша</a>
+        <a href="/#recaps" class="site-nav__link">Архив</a>
+        <a href="/#contacts" class="site-nav__link">Контакты</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container page-layout" data-ssr-event="true" data-event-id="{{ event.id }}">
+    <div class="event-content">
+      <article class="event-header">
+        <a href="/" class="back-link">← Назад к афише</a>
+
+        <div class="event-badge">
+          {{ event.short_date_badge }}
+        </div>
+
+        <h1 class="event-title">
+          {{ event.title }}
+        </h1>
+
+        <div class="event-meta">
+          <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true">
+            <path d="M12 21s-7-6.5-7-12a7 7 0 1 1 14 0c0 5.5-7 12-7 12z"/>
+            <circle cx="12" cy="9" r="2.5"/>
+          </svg>
+          <span>
+            {{ event.venue_name }} · {{ event.full_datetime }}
+          </span>
+        </div>
+
+        <div class="event-cta-row">
+          <a href="#tickets" class="btn-event-buy">Покупка билетов →</a>
+        </div>
+
+        <div class="event-description">
+          {% for p in event.paragraphs %}
+            <p>{{ p }}</p>
+          {% endfor %}
+        </div>
+      </article>
+
+      <section class="map-card" aria-labelledby="map-heading">
+        <div class="map-card__header">
+          <div class="map-card__address-wrap">
+            <span id="map-heading" class="sr-only">Адрес площадки</span>
+            <span class="map-card__address">{{ event.address }}</span>
+          </div>
+          <a href="{{ event.yandex_maps_url }}" target="_blank" rel="noopener noreferrer" class="map-card__link">
+            Открыть в Яндекс Картах ↗
+          </a>
+        </div>
+
+        <div
+          class="map-card__canvas"
+          role="region"
+          aria-label="Карта проезда"
+          data-lat="{{ event.lat or '54.7063' }}"
+          data-lon="{{ event.lon or '20.5078' }}"
+        >
+          <!--
+            ИНТЕГРАЦИЯ ЯНДЕКС КАРТ:
+            Координаты площадки (клуб «Вагонка», Калининград, ул. Станочная, 12): 54.7063, 20.5078
+            Ссылка: https://yandex.ru/maps/?text=Калининград%2C%20улица%20Станочная%2C%2012
+            Для подключения iframe или Яндекс.Карт JS API замените .map-placeholder ниже на iframe (.map-iframe)
+            либо контейнер <div id="yandex-map" data-lat="{{ event.lat or '54.7063' }}" data-lon="{{ event.lon or '20.5078' }}"></div>.
+          -->
+          <div class="map-placeholder" data-lat="{{ event.lat or '54.7063' }}" data-lon="{{ event.lon or '20.5078' }}">
+            <div class="map-placeholder__grid" aria-hidden="true"></div>
+            <div class="map-placeholder__roads" aria-hidden="true"></div>
+            <div class="map-pin" aria-hidden="true">
+              <span class="map-pin__dot"></span>
+              <span class="map-pin__label">{{ (event.venue_name or 'КЛУБ «ВАГОНКА»') | upper }}</span>
+            </div>
+            <span class="map-placeholder__caption">
+              {% if event.lat and event.lon %}
+                КАРТА · {{ event.lat }}, {{ event.lon }}
+              {% else %}
+                КАРТА · {{ event.address }}
+              {% endif %}
+            </span>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <aside id="tickets" class="ticket-sidebar" aria-label="Оформление билета">
+      <div class="ticket-card">
+
+        <div id="ticket-form-view">
+          <div class="ticket-card__header">
+            <h2 class="ticket-card__title">Купить билет</h2>
+            <span class="ticket-card__price">{{ event.price_formatted }}</span>
+          </div>
+
+          <form id="ticket-form" class="ticket-form" novalidate>
+            <div class="form-group">
+              <label for="buyer-email" class="form-label">
+                Почта для получения билетов <span class="required-mark" aria-hidden="true">*</span>
+              </label>
+              <input
+                type="email"
+                id="buyer-email"
+                name="email"
+                class="form-input"
+                placeholder="name@example.com"
+                autocomplete="email"
+                required
+                aria-describedby="email-error"
+              >
+              <p id="email-error" class="form-error" role="alert" hidden></p>
+            </div>
+
+            <div class="form-group">
+              <div class="guests-header">
+                <span class="form-label" id="guests-group-label">
+                  Список гостей (<span id="guest-count">1</span>)
+                </span>
+                <span class="guests-hint">По паспорту</span>
+              </div>
+
+              <div id="guests-list" class="guests-list" role="group" aria-labelledby="guests-group-label">
+                <div class="guest-row" data-guest-row>
+                  <label class="sr-only" for="guest-input-1">Имя и фамилия гостя 1</label>
+                  <input
+                    type="text"
+                    id="guest-input-1"
+                    name="guests[]"
+                    class="form-input guest-input"
+                    placeholder="Имя и фамилия гостя"
+                    required
+                  >
+                  <button
+                    type="button"
+                    class="btn-remove-guest"
+                    aria-label="Удалить гостя"
+                    title="Удалить гостя"
+                    hidden
+                  >
+                    ×
+                  </button>
+                </div>
+              </div>
+
+              <p id="guests-error" class="form-error" role="alert" hidden></p>
+
+              <button type="button" id="add-guest-btn" class="btn-add-guest">
+                + Добавить гостя
+              </button>
+            </div>
+
+            <div class="ticket-total" aria-live="polite">
+              <span>Гостей:</span>
+              <strong id="ticket-total-amount">1 чел.</strong>
+            </div>
+
+            <button type="submit" id="submit-btn" class="btn-primary">
+              <span class="btn-primary__text">Оплатить и получить QR</span>
+            </button>
+          </form>
+        </div>
+
+        <div id="ticket-success-view" class="ticket-success" hidden>
+          <div class="ticket-success__badge">ОПЛАЧЕНО</div>
+          <h2 class="ticket-card__title">Билет готов!</h2>
+
+          <dl class="ticket-summary">
+            <div class="ticket-summary__row">
+              <dt>Событие</dt>
+              <dd id="summary-event">{{ event.title }}</dd>
+            </div>
+            <div class="ticket-summary__row">
+              <dt>Дата и место</dt>
+              <dd id="summary-datetime">{{ event.short_date_badge }} · {{ event.venue_name }}</dd>
+            </div>
+            <div class="ticket-summary__row">
+              <dt>Гости</dt>
+              <dd id="summary-guests">—</dd>
+            </div>
+            <div class="ticket-summary__row">
+              <dt>Почта</dt>
+              <dd id="summary-email">—</dd>
+            </div>
+            <div class="ticket-summary__row">
+              <dt>Билетов</dt>
+              <dd id="summary-total">—</dd>
+            </div>
+          </dl>
+
+          <div class="qr-box">
+            <div class="qr-frame">
+              <img
+                id="qr-image"
+                src=""
+                alt="Персональный QR-код билета"
+                width="200"
+                height="200"
+                class="qr-image"
+              >
+            </div>
+            <div class="ticket-uuid" id="ticket-uuid">—</div>
+          </div>
+
+          <p class="ticket-notice">
+            QR-код также отправлен на <strong id="notice-email">—</strong>
+          </p>
+
+          <div class="ticket-actions">
+            <button type="button" id="download-qr-btn" class="btn-secondary">
+              Скачать QR
+            </button>
+            <button type="button" id="reset-ticket-btn" class="btn-ghost">
+              Купить ещё билет
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </aside>
+  </main>
+
+  <script src="/static/js/motion.js"></script>
+  <script src="/static/js/event.js"></script>
+</body>
+</html>
