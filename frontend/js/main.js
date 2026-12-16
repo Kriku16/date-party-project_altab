@@ -377,4 +377,10 @@
   renderRecaps(DEMO_RECAPS);
   bindAccentInteractions();
   bindVideoModal();
+
+  // Уведомляем motion.js о том, что динамическая разметка отрендерена
+  document.dispatchEvent(new CustomEvent('content:rendered'));
+  if (typeof window.initMotionReveal === 'function') {
+    window.initMotionReveal();
+  }
 })();

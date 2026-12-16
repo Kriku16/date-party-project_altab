@@ -62,6 +62,9 @@
               <!-- JINJA2: {{ company_manifesto | default('Собираем локальные вечера, камерные концерты, ночные перформансы и визуальные встречи в нестандартных пространствах. Строгая сетка, живой звук, персональный QR-вход.') }} -->
               Собираем локальные вечера, камерные концерты, ночные перформансы и визуальные встречи в нестандартных пространствах. Строгая сетка, живой звук, персональный QR-вход.
             </p>
+            <div class="event-cta-row">
+              <a href="#events" class="btn-event-buy">Выбрать билет →</a>
+            </div>
           </div>
         </div>
       </div>
@@ -392,9 +395,8 @@
     </div>
   </footer>
 
-  <!-- JINJA2: В продакшене заменить на {{ url_for('static', path='js/main.js') }} -->
+  <!-- JINJA2: В продакшене заменить на {{ url_for('static', path='js/motion.js') }} и {{ url_for('static', path='js/main.js') }} -->
   <script src="js/motion.js"></script>
-  <script src="js/main.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>

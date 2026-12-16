@@ -38,6 +38,8 @@
     <!-- ЛЕВАЯ КОЛОНКА: Информация о событии и карта -->
     <div class="event-content">
       <article class="event-header">
+        <a href="index.html#events" class="back-link">← Назад к афише</a>
+
         <!-- Бейдж даты и времени -->
         <div class="event-badge">
           <!-- JINJA2: {{ event.short_date_badge }} -->
@@ -60,6 +62,10 @@
             <!-- JINJA2: {{ event.venue_name }} · {{ event.full_datetime }} -->
             Цех «Кристалл», Корпус 4 · 24 октября 2026, 21:00 – 04:00
           </span>
+        </div>
+
+        <div class="event-cta-row">
+          <a href="#tickets" class="btn-event-buy">Покупка билетов →</a>
         </div>
 
         <!-- Описание мероприятия -->
@@ -111,7 +117,7 @@
     </div>
 
     <!-- ПРАВАЯ КОЛОНКА: Sticky-виджет покупки билета -->
-    <aside class="ticket-sidebar" aria-label="Оформление билета">
+    <aside id="tickets" class="ticket-sidebar" aria-label="Оформление билета">
       <div class="ticket-card">
 
         <!-- СОСТОЯНИЕ 1: Форма покупки билета -->
@@ -262,9 +268,8 @@
     </aside>
   </main>
 
-  <!-- JINJA2: В продакшене заменить на {{ url_for('static', path='js/event.js') }} -->
+  <!-- JINJA2: В продакшене заменить на {{ url_for('static', path='js/motion.js') }} и {{ url_for('static', path='js/event.js') }} -->
   <script src="js/motion.js"></script>
-  <script src="js/event.js"></script>
   <script src="js/event.js"></script>
 </body>
 </html>

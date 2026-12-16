@@ -178,6 +178,8 @@
     if (summaryDatetimeEl) {
       summaryDatetimeEl.textContent = `${eventData.short_date_badge} · ${eventData.venue_name}`;
     }
+
+    document.dispatchEvent(new CustomEvent('content:rendered'));
   }
 
   hydrateEventFromQuery();

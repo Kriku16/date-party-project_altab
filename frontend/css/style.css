@@ -37,7 +37,7 @@ body {
   font-family: var(--font-sans);
   line-height: 1.5;
   overflow-x: hidden;
-  transition: --accent 0.2s ease;
+  transition: --accent 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* Доступность: видимый фокус с клавиатуры */
@@ -123,6 +123,110 @@ body {
 .site-nav__link:hover,
 .site-nav__link:focus-visible {
   color: var(--accent);
+}
+
+/* ==========================================================================
+   НАВИГАЦИОННЫЕ И CTA-КНОПКИ (SWISS POSTER STYLE)
+   ========================================================================== */
+
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 20px;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  background-color: var(--bg);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  text-decoration: none;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease,
+    transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.back-link:hover,
+.back-link:focus-visible {
+  background-color: var(--text);
+  color: var(--bg);
+  border-color: var(--text);
+  transform: translateX(-2px);
+}
+
+.back-link:active {
+  transform: translateX(0);
+}
+
+.event-cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 24px;
+  margin-bottom: 28px;
+}
+
+.editorial-hero .event-cta-row {
+  margin-top: 22px;
+  margin-bottom: 0;
+}
+
+.btn-event-buy {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 12px 20px;
+  background-color: var(--accent);
+  color: #ffffff;
+  border: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    color 0.25s ease,
+    border-color 0.25s ease,
+    transform 0.12s ease;
+}
+
+.btn-event-buy::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-color: var(--text);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.btn-event-buy:hover::before,
+.btn-event-buy:focus-visible::before {
+  transform: scaleX(1);
+}
+
+.btn-event-buy:hover,
+.btn-event-buy:focus-visible {
+  color: #ffffff;
+}
+
+.btn-event-buy:active {
+  transform: translateY(1px);
 }
 
 /* ==========================================================================
@@ -700,6 +804,12 @@ body {
    ЛЕВАЯ КОЛОНКА: ШАПКА МЕРОПРИЯТИЯ И ОПИСАНИЕ
    ========================================================================== */
 
+.event-header {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
 .event-badge {
   display: inline-block;
   background-color: var(--accent);
@@ -729,7 +839,7 @@ body {
   font-family: var(--font-mono);
   font-size: 14px;
   color: var(--text);
-  margin-bottom: 32px;
+  margin-bottom: 0;
 }
 
 .event-meta .icon {
@@ -738,6 +848,7 @@ body {
 }
 
 .event-description {
+  width: 100%;
   border-top: 1px solid var(--border);
   padding-top: 24px;
   max-width: 65ch;
@@ -895,6 +1006,7 @@ body {
 .ticket-sidebar {
   position: sticky;
   top: 88px;
+  scroll-margin-top: 88px;
 }
 
 .ticket-card {
@@ -1325,6 +1437,7 @@ body {
 .ticket-success__badge,
 .qr-frame,
 .btn-primary,
+.btn-event-buy,
 .form-input,
 .recap-card__play-badge,
 .partner-item {
@@ -1364,6 +1477,10 @@ html.has-motion .editorial-hero__title {
 
 html.has-motion .editorial-hero__manifesto {
   animation: fadeSlideUp 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.25s both;
+}
+
+html.has-motion .editorial-hero .event-cta-row {
+  animation: fadeSlideUp 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.32s both;
 }
 
 @keyframes barGrow {
