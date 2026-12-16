@@ -105,10 +105,6 @@
 
   window.initMotionReveal = initMotionReveal;
 
-  /**
-   * Fallback для плавного выхода/входа между страницами в браузерах без View Transitions API.
-   * Не вмешивается в якорные ссылки текущей страницы (#events, #tickets) и внешние/новые вкладки.
-   */
   function bindPageTransitionFallback() {
     const supportsNativeVT = 'onpagereveal' in window || CSS.supports('view-transition-name: none');
     if (supportsNativeVT) return;

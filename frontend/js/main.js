@@ -2,7 +2,8 @@
  * Клиентский скрипт для главной страницы (index.html).
  *
  * ПРИМЕЧАНИЕ ДЛЯ БЭКЕНД-РАЗРАБОТЧИКА (Python / Jinja2 / FastAPI):
- * 1. Демо-массивы DEMO_EVENTS и DEMO_RECAPS используются для автономного предпросмотра.
+ * 1. Каталог берётся из window.BURO_DEMO_EVENTS / window.BURO_DEMO_RECAPS (js/data.js)
+ *    с безопасным локальным fallback.
  *    Если разметка уже отрендерена на сервере через Jinja2, добавьте атрибут
  *    data-ssr-rendered="true" на #events-grid или #recaps-grid — скрипт пропустит перерисовку
  *    и оставит только интерактив смены --accent и модального плеера.
@@ -21,32 +22,22 @@
 
   let activeLockedAccent = null;
 
-  /**
-   * Глобальный хелпер смены акцентного цвета через CSS-переменную --accent.
-   * @param {string} hex
-   */
   window.setAccentColor = function (hex) {
     if (!hex) return;
     document.body.style.setProperty('--accent', hex);
   };
 
-  /**
-   * Сохраняет выбранный цвет акцента для конкретного события, чтобы убрать вспышку на event.html.
-   */
   function persistEventAccent(eventId, accentHex) {
     if (!eventId || !accentHex) return;
     try {
       const payload = JSON.stringify({ id: String(eventId), accent: String(accentHex) });
       sessionStorage.setItem(ACCENT_STORAGE_KEY, payload);
     } catch (err) {
-      // Игнорируем ограничения sessionStorage в приватном режиме
+      // Игнорируем ограничения sessionStorage
     }
   }
 
-  /**
-   * Демо-данные мероприятий (также переиспользуются в event.js при переходе по ?id=).
-   */
-  window.DEMO_EVENTS = [
+  const FALLBACK_EVENTS = [
     {
       id: 1,
       title: 'НОЧЬ ИНДУСТРИАЛЬНОЙ АКУСТИКИ: МОДУЛЬНЫЙ СИНТЕЗ И СВЕТ',
@@ -56,8 +47,9 @@
       address: 'Москва, Самокатная ул., 4, стр. 9',
       lat: 55.7520,
       lon: 37.6775,
-      yandex_maps_url: 'https://yandex.ru/maps/?text=Москва,+Самокатная+улица,+4с9',
+      yandex_maps_url: '[https://yandex.ru/maps/?text=Москва,+Самокатная+улица,+4с9](https://yandex.ru/maps/?text=Москва,+Самокатная+улица,+4с9)',
       accent_color: '#ff4d00',
+      price: 2500,
       price_formatted: '2 500 ₽ / гость',
       teaser: 'Шесть саунд-артистов на аналоговых модульных системах и стробоскопический свет в промышленном зале.',
       paragraphs: [
@@ -74,8 +66,9 @@
       address: 'Москва, ул. Большая Полянка, 28, стр. 1',
       lat: 55.7346,
       lon: 37.6184,
-      yandex_maps_url: 'https://yandex.ru/maps/?text=Москва,+Большая+Полянка,+28с1',
+      yandex_maps_url: '[https://yandex.ru/maps/?text=Москва,+Большая+Полянка,+28с1](https://yandex.ru/maps/?text=Москва,+Большая+Полянка,+28с1)',
       accent_color: '#0055ff',
+      price: 1800,
       price_formatted: '1 800 ₽ / гость',
       teaser: 'Разбор типографических систем, живая печать плакатов и разговор о минимализме в культурных институциях.',
       paragraphs: [
@@ -92,8 +85,9 @@
       address: 'Москва, 1-й Вражский пер., 4',
       lat: 55.7368,
       lon: 37.5752,
-      yandex_maps_url: 'https://yandex.ru/maps/?text=Москва,+1-й+Вражский+переулок,+4',
+      yandex_maps_url: '[https://yandex.ru/maps/?text=Москва,+1-й+Вражский+переулок,+4](https://yandex.ru/maps/?text=Москва,+1-й+Вражский+переулок,+4)',
       accent_color: '#0a8754',
+      price: 3000,
       price_formatted: '3 000 ₽ / гость',
       teaser: 'Поздний вечер среди тропических растений с виниловыми сетами, полевыми записями и тёплой подсветкой.',
       paragraphs: [
@@ -110,8 +104,9 @@
       address: 'Москва, Басманный тупик, 6А, стр. 1',
       lat: 55.7641,
       lon: 37.6648,
-      yandex_maps_url: 'https://yandex.ru/maps/?text=Москва,+Басманный+тупик,+6Ас1',
+      yandex_maps_url: '[https://yandex.ru/maps/?text=Москва,+Басманный+тупик,+6Ас1](https://yandex.ru/maps/?text=Москва,+Басманный+тупик,+6Ас1)',
       accent_color: '#c81d4e',
+      price: 2200,
       price_formatted: '2 200 ₽ / гость',
       teaser: 'Показ редких короткометражных работ на 16-миллиметровой плёнке с импровизацией на синтезаторах и виолончели.',
       paragraphs: [
@@ -121,16 +116,13 @@
     }
   ];
 
-  /**
-   * Демо-данные архива рекапов (фото и видео).
-   */
-  const DEMO_RECAPS = [
+  const FALLBACK_RECAPS = [
     {
       id: 101,
       event_id: 1,
       type: 'video',
-      url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
-      poster_url: 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=1200&q=80',
+      url: '[https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4](https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4)',
+      poster_url: '[https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=1200&q=80](https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=1200&q=80)',
       caption: '01 / Рекап ночного сета: модульный синтез и свет в цеху',
       duration_label: '01:15',
       featured: true
@@ -139,7 +131,7 @@
       id: 102,
       event_id: 2,
       type: 'photo',
-      url: 'https://images.unsplash.com/photo-1501281668745-f7f57925c3b4?auto=format&fit=crop&w=900&q=80',
+      url: '[https://images.unsplash.com/photo-1501281668745-f7f57925c3b4?auto=format&fit=crop&w=900&q=80](https://images.unsplash.com/photo-1501281668745-f7f57925c3b4?auto=format&fit=crop&w=900&q=80)',
       poster_url: '',
       caption: '02 / Полный зал на осеннем открытии сезона',
       duration_label: '',
@@ -149,7 +141,7 @@
       id: 103,
       event_id: 1,
       type: 'photo',
-      url: 'https://images.unsplash.com/photo-1598488035139-bdbb2231ce04?auto=format&fit=crop&w=900&q=80',
+      url: '[https://images.unsplash.com/photo-1598488035139-bdbb2231ce04?auto=format&fit=crop&w=900&q=80](https://images.unsplash.com/photo-1598488035139-bdbb2231ce04?auto=format&fit=crop&w=900&q=80)',
       poster_url: '',
       caption: '03 / Саундчек и настройка звука до запуска гостей',
       duration_label: '',
@@ -159,13 +151,27 @@
       id: 104,
       event_id: 2,
       type: 'video',
-      url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4',
-      poster_url: 'https://images.unsplash.com/photo-1561070791-2526d30994b5?auto=format&fit=crop&w=900&q=80',
+      url: '[https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4](https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4)',
+      poster_url: '[https://images.unsplash.com/photo-1561070791-2526d30994b5?auto=format&fit=crop&w=900&q=80](https://images.unsplash.com/photo-1561070791-2526d30994b5?auto=format&fit=crop&w=900&q=80)',
       caption: '04 / Фрагменты с постер-шоу и лектория',
       duration_label: '00:50',
       featured: false
     }
   ];
+
+  const eventsData =
+    Array.isArray(window.BURO_DEMO_EVENTS) && window.BURO_DEMO_EVENTS.length
+      ? window.BURO_DEMO_EVENTS
+      : Array.isArray(window.DEMO_EVENTS) && window.DEMO_EVENTS.length
+      ? window.DEMO_EVENTS
+      : FALLBACK_EVENTS;
+
+  const recapsData =
+    Array.isArray(window.BURO_DEMO_RECAPS) && window.BURO_DEMO_RECAPS.length
+      ? window.BURO_DEMO_RECAPS
+      : FALLBACK_RECAPS;
+
+  window.DEMO_EVENTS = eventsData;
 
   function escapeHtml(value) {
     return String(value ?? '')
@@ -174,6 +180,11 @@
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;')
       .replace(/'/g, '&#39;');
+  }
+
+  function formatRubles(amount) {
+    const num = Number(amount) || 0;
+    return `${new Intl.NumberFormat('ru-RU').format(num).replace(/[\u00a0\u202f]/g, ' ')} ₽`;
   }
 
   function animateEventsCounter(targetCount) {
@@ -220,6 +231,8 @@
         const indexNum = String(idx + 1).padStart(2, '0');
         const accent = escapeHtml(ev.accent_color || DEFAULT_ACCENT);
         const eventUrl = `event.html?id=${encodeURIComponent(ev.id)}`;
+        const priceLabel =
+          ev.price_formatted || (typeof ev.price === 'number' ? `${formatRubles(ev.price)} / гость` : '');
 
         return `
           <article class="event-card" data-event-id="${escapeHtml(ev.id)}" data-accent="${accent}" style="--card-accent: ${accent};">
@@ -235,7 +248,7 @@
               <p class="event-card__teaser">${escapeHtml(ev.teaser)}</p>
             </div>
             <div class="event-card__footer">
-              <span class="event-card__price">${escapeHtml(ev.price_formatted)}</span>
+              <span class="event-card__price">${escapeHtml(priceLabel)}</span>
               <span class="event-card__cta">Открыть и купить →</span>
             </div>
           </article>
@@ -310,10 +323,6 @@
       .join('');
   }
 
-  /**
-   * Смена акцентного цвета --accent при наведении/фокусе на карточках
-   * и подготовка карточки перед переходом на event.html.
-   */
   function bindAccentInteractions() {
     const grid = document.getElementById('events-grid');
     if (!grid) return;
@@ -397,9 +406,6 @@
     });
   }
 
-  /**
-   * Модальный плеер для видео из архива рекапов.
-   */
   function bindVideoModal() {
     const modal = document.getElementById('video-modal');
     const player = document.getElementById('video-modal-player');
@@ -420,9 +426,7 @@
       }
       modal.hidden = false;
       closeBtn.focus();
-      player.play().catch(function () {
-        // Автовоспроизведение может быть заблокировано браузером — кнопки управления доступны
-      });
+      player.play().catch(function () {});
     }
 
     function closeModal() {
@@ -459,8 +463,8 @@
     });
   }
 
-  renderEvents(window.DEMO_EVENTS);
-  renderRecaps(DEMO_RECAPS);
+  renderEvents(eventsData);
+  renderRecaps(recapsData);
   bindAccentInteractions();
   bindVideoModal();
 

@@ -110,7 +110,7 @@
         </div>
 
         <!-- Контейнер карты -->
-        <div class="map-card__canvas" role="region" aria-label="Карта проезда">
+        <div class="map-card__canvas" role="region" aria-label="Карта проезда" data-lat="55.7520" data-lon="37.6775">
           <!--
             JINJA2 / ИНТЕГРАЦИЯ КАРТ:
             Для подключения реальных Яндекс Карт удалите блок .map-placeholder ниже
@@ -118,7 +118,7 @@
             <iframe class="map-iframe" src="{{ event.yandex_map_embed_url }}" allowfullscreen></iframe>
             либо контейнер <div id="yandex-map" data-lat="{{ event.lat }}" data-lon="{{ event.lon }}"></div>
           -->
-          <div class="map-placeholder">
+          <div class="map-placeholder" data-lat="55.7520" data-lon="37.6775">
             <div class="map-placeholder__grid" aria-hidden="true"></div>
             <div class="map-placeholder__roads" aria-hidden="true"></div>
             <div class="map-pin" aria-hidden="true">
@@ -208,6 +208,11 @@
               </button>
             </div>
 
+            <div class="ticket-total" aria-live="polite">
+              <span>Итого:</span>
+              <strong id="ticket-total-amount">2 500 ₽</strong>
+            </div>
+
             <!-- Кнопка отправки -->
             <button type="submit" id="submit-btn" class="btn-primary">
               <span class="btn-primary__text">Оплатить и получить QR</span>
@@ -244,6 +249,11 @@
               <dt>Почта</dt>
               <!-- JINJA2: {{ ticket.email }} -->
               <dd id="summary-email">—</dd>
+            </div>
+            <div class="ticket-summary__row">
+              <dt>Сумма</dt>
+              <!-- JINJA2: {{ ticket.total_formatted }} -->
+              <dd id="summary-total">—</dd>
             </div>
           </dl>
 
@@ -283,7 +293,8 @@
     </aside>
   </main>
 
-  <!-- JINJA2: В продакшене заменить на {{ url_for('static', path='js/motion.js') }} и {{ url_for('static', path='js/event.js') }} -->
+  <!-- JINJA2: В продакшене заменить на {{ url_for('static', path='js/data.js') }}, {{ url_for('static', path='js/motion.js') }} и {{ url_for('static', path='js/event.js') }} -->
+  <script src="js/data.js"></script>
   <script src="js/motion.js"></script>
   <script src="js/event.js"></script>
 </body>

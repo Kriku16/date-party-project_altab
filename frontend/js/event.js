@@ -4,7 +4,7 @@
  * ПРИМЕЧАНИЕ ДЛЯ БЭКЕНД-РАЗРАБОТЧИКА (Python / Jinja2 / HTMX):
  * 1. Если страница отрендерена на сервере через Jinja2 с подстановкой реальных данных,
  *    добавьте data-ssr-event="true" на <main>, чтобы скрипт не перезаписывал серверные поля.
- * 2. При локальном открытии event.html?id=2 подставляет данные события из демо-каталога.
+ * 2. При локальном открытии event.html?id=2 подставляет данные события из каталога.
  * 3. Отправку формы можно заменить на fetch('/api/tickets', { method: 'POST', ... }),
  *    HTMX или серверный POST с ререндером состояния #ticket-success-view.
  */
@@ -24,8 +24,9 @@
       address: 'Москва, Самокатная ул., 4, стр. 9',
       lat: 55.7520,
       lon: 37.6775,
-      yandex_maps_url: 'https://yandex.ru/maps/?text=Москва,+Самокатная+улица,+4с9',
+      yandex_maps_url: '[https://yandex.ru/maps/?text=Москва,+Самокатная+улица,+4с9](https://yandex.ru/maps/?text=Москва,+Самокатная+улица,+4с9)',
       accent_color: '#ff4d00',
+      price: 2500,
       price_formatted: '2 500 ₽ / гость',
       paragraphs: [
         'Экспериментальный аудиовизуальный перформанс в пространстве бывшего промышленного цеха. Шесть независимых саунд-артистов представят живые сеты на аналоговых модульных системах, синхронизированные со стробоскопическими световыми инсталляциями.',
@@ -41,8 +42,9 @@
       address: 'Москва, ул. Большая Полянка, 28, стр. 1',
       lat: 55.7346,
       lon: 37.6184,
-      yandex_maps_url: 'https://yandex.ru/maps/?text=Москва,+Большая+Полянка,+28с1',
+      yandex_maps_url: '[https://yandex.ru/maps/?text=Москва,+Большая+Полянка,+28с1](https://yandex.ru/maps/?text=Москва,+Большая+Полянка,+28с1)',
       accent_color: '#0055ff',
+      price: 1800,
       price_formatted: '1 800 ₽ / гость',
       paragraphs: [
         'Вечер посвящён жёсткой модульной сетке, контрастной типографике и практическим приёмам редакционного дизайна в афишах и навигации событий.',
@@ -58,8 +60,9 @@
       address: 'Москва, 1-й Вражский пер., 4',
       lat: 55.7368,
       lon: 37.5752,
-      yandex_maps_url: 'https://yandex.ru/maps/?text=Москва,+1-й+Вражский+переулок,+4',
+      yandex_maps_url: '[https://yandex.ru/maps/?text=Москва,+1-й+Вражский+переулок,+4](https://yandex.ru/maps/?text=Москва,+1-й+Вражский+переулок,+4)',
       accent_color: '#0a8754',
+      price: 3000,
       price_formatted: '3 000 ₽ / гость',
       paragraphs: [
         'Камерное ночное событие в стеклянной оранжерее с акцентом на глубокую электронику, полевые записи и точечную световую драматургию.',
@@ -75,8 +78,9 @@
       address: 'Москва, Басманный тупик, 6А, стр. 1',
       lat: 55.7641,
       lon: 37.6648,
-      yandex_maps_url: 'https://yandex.ru/maps/?text=Москва,+Басманный+тупик,+6Ас1',
+      yandex_maps_url: '[https://yandex.ru/maps/?text=Москва,+Басманный+тупик,+6Ас1](https://yandex.ru/maps/?text=Москва,+Басманный+тупик,+6Ас1)',
       accent_color: '#c81d4e',
+      price: 2200,
       price_formatted: '2 200 ₽ / гость',
       paragraphs: [
         'Программа экспериментального кино с проекцией на 16 мм и живым музыкальным сопровождением в реальном времени.',
@@ -85,19 +89,35 @@
     }
   ];
 
-  /**
-   * Динамически меняет акцентный цвет страницы через CSS-переменную --accent.
-   * @param {string} hex - Цвет в формате HEX (например, '#0055ff')
-   */
+  function getCatalog() {
+    if (Array.isArray(window.BURO_DEMO_EVENTS) && window.BURO_DEMO_EVENTS.length) {
+      return window.BURO_DEMO_EVENTS;
+    }
+    if (Array.isArray(window.DEMO_EVENTS) && window.DEMO_EVENTS.length) {
+      return window.DEMO_EVENTS;
+    }
+    return FALLBACK_EVENTS;
+  }
+
+  function formatRubles(amount) {
+    const num = Math.max(0, Number(amount) || 0);
+    return `${new Intl.NumberFormat('ru-RU').format(num).replace(/[\u00a0\u202f]/g, ' ')} ₽`;
+  }
+
+  function parseUnitPrice(eventObj, priceEl) {
+    if (eventObj && typeof eventObj.price === 'number' && !Number.isNaN(eventObj.price)) {
+      return eventObj.price;
+    }
+    const rawText = priceEl ? priceEl.textContent : '';
+    const digits = String(rawText).replace(/[^\d]/g, '');
+    return digits ? Number(digits) : 2500;
+  }
+
   window.setAccentColor = function (hex) {
     if (!hex) return;
     document.body.style.setProperty('--accent', hex);
   };
 
-  /**
-   * Мгновенно применяет сохранённый в sessionStorage акцент для текущего ?id=,
-   * если страница не отрендерена через SSR с собственным цветом.
-   */
   function applySavedAccentEarly() {
     const mainEl = document.querySelector('main.page-layout');
     if (mainEl && mainEl.getAttribute('data-ssr-event') === 'true') return;
@@ -114,47 +134,44 @@
         window.setAccentColor(saved.accent);
       }
     } catch (err) {
-      // Игнорируем ошибки парсинга/хранилища
+      // Игнорируем ошибки хранилища
     }
   }
 
   applySavedAccentEarly();
 
-  /**
-   * Форматирует координаты в читаемый вид (например, 55.7520° N, 37.6775° E).
-   */
   function formatCoords(lat, lon) {
-    if (typeof lat !== 'number' || typeof lon !== 'number') return null;
+    if (typeof lat !== 'number' || typeof lon !== 'number' || Number.isNaN(lat) || Number.isNaN(lon)) {
+      return null;
+    }
     const latDir = lat >= 0 ? 'N' : 'S';
     const lonDir = lon >= 0 ? 'E' : 'W';
     return `${Math.abs(lat).toFixed(4)}° ${latDir}, ${Math.abs(lon).toFixed(4)}° ${lonDir}`;
   }
 
-  /**
-   * Подставляет данные выбранного события по ?id= из URL (если нет SSR-разметки).
-   */
+  let activeEvent = null;
+
   function hydrateEventFromQuery() {
+    const catalog = getCatalog();
+    const params = new URLSearchParams(window.location.search);
+    const idParam = params.get('id');
+    const matched = idParam
+      ? catalog.find((item) => String(item.id) === String(idParam))
+      : catalog[0];
+
+    activeEvent = matched || catalog[0] || FALLBACK_EVENTS[0];
+
     const mainEl = document.querySelector('main.page-layout');
     if (mainEl && mainEl.getAttribute('data-ssr-event') === 'true') {
       return;
     }
+    if (!idParam || !matched) return;
 
-    const params = new URLSearchParams(window.location.search);
-    const idParam = params.get('id');
-    if (!idParam) return;
-
-    const catalog = Array.isArray(window.DEMO_EVENTS) && window.DEMO_EVENTS.length
-      ? window.DEMO_EVENTS
-      : FALLBACK_EVENTS;
-
-    const eventData = catalog.find((item) => String(item.id) === String(idParam));
-    if (!eventData) return;
-
-    if (eventData.accent_color) {
-      window.setAccentColor(eventData.accent_color);
+    if (matched.accent_color) {
+      window.setAccentColor(matched.accent_color);
     }
 
-    document.title = `${eventData.title} — БЮРО СОБЫТИЙ`;
+    document.title = `${matched.title} — БЮРО СОБЫТИЙ`;
 
     const badgeEl = document.querySelector('.event-badge');
     const titleEl = document.querySelector('.event-title');
@@ -162,19 +179,21 @@
     const descEl = document.querySelector('.event-description');
     const addressEl = document.querySelector('.map-card__address');
     const mapLinkEl = document.querySelector('.map-card__link');
+    const mapCanvasEl = document.querySelector('.map-card__canvas');
+    const mapPlaceholderEl = document.querySelector('.map-placeholder');
     const pinLabelEl = document.querySelector('.map-pin__label');
     const captionEl = document.querySelector('.map-placeholder__caption');
     const priceEl = document.querySelector('.ticket-card__price');
     const summaryEventEl = document.getElementById('summary-event');
     const summaryDatetimeEl = document.getElementById('summary-datetime');
 
-    if (badgeEl) badgeEl.textContent = eventData.short_date_badge;
-    if (titleEl) titleEl.textContent = eventData.title;
+    if (badgeEl) badgeEl.textContent = matched.short_date_badge;
+    if (titleEl) titleEl.textContent = matched.title;
     if (metaSpanEl) {
-      metaSpanEl.textContent = `${eventData.venue_name} · ${eventData.full_datetime}`;
+      metaSpanEl.textContent = `${matched.venue_name} · ${matched.full_datetime}`;
     }
-    if (descEl && Array.isArray(eventData.paragraphs)) {
-      descEl.innerHTML = eventData.paragraphs
+    if (descEl && Array.isArray(matched.paragraphs)) {
+      descEl.innerHTML = matched.paragraphs
         .map((p) => {
           const safeText = String(p)
             .replace(/&/g, '&amp;')
@@ -184,27 +203,39 @@
         })
         .join('');
     }
-    if (addressEl) addressEl.textContent = eventData.address;
-    if (mapLinkEl && eventData.yandex_maps_url) {
-      mapLinkEl.href = eventData.yandex_maps_url;
+    if (addressEl) addressEl.textContent = matched.address;
+    if (mapLinkEl && matched.yandex_maps_url) {
+      mapLinkEl.href = matched.yandex_maps_url;
     }
-    if (pinLabelEl && eventData.venue_name) {
-      pinLabelEl.textContent = eventData.venue_name.toUpperCase();
+    if (typeof matched.lat === 'number' && typeof matched.lon === 'number') {
+      if (mapCanvasEl) {
+        mapCanvasEl.setAttribute('data-lat', String(matched.lat));
+        mapCanvasEl.setAttribute('data-lon', String(matched.lon));
+      }
+      if (mapPlaceholderEl) {
+        mapPlaceholderEl.setAttribute('data-lat', String(matched.lat));
+        mapPlaceholderEl.setAttribute('data-lon', String(matched.lon));
+      }
+    }
+    if (pinLabelEl && matched.venue_name) {
+      pinLabelEl.textContent = matched.venue_name.toUpperCase();
     }
     if (captionEl) {
-      const coordsText = formatCoords(eventData.lat, eventData.lon);
+      const coordsText = formatCoords(matched.lat, matched.lon);
       captionEl.textContent = coordsText
         ? `ИНТЕРАКТИВНАЯ КАРТА · ${coordsText}`
-        : `ИНТЕРАКТИВНАЯ КАРТА · ${eventData.address}`;
+        : `ИНТЕРАКТИВНАЯ КАРТА · ${matched.address}`;
     }
-    if (priceEl && eventData.price_formatted) {
-      priceEl.textContent = eventData.price_formatted;
+    if (priceEl) {
+      priceEl.textContent =
+        matched.price_formatted ||
+        (typeof matched.price === 'number' ? `${formatRubles(matched.price)} / гость` : priceEl.textContent);
     }
     if (summaryEventEl) {
-      summaryEventEl.textContent = eventData.title;
+      summaryEventEl.textContent = matched.title;
     }
     if (summaryDatetimeEl) {
-      summaryDatetimeEl.textContent = `${eventData.short_date_badge} · ${eventData.venue_name}`;
+      summaryDatetimeEl.textContent = `${matched.short_date_badge} · ${matched.venue_name}`;
     }
 
     document.dispatchEvent(new CustomEvent('content:rendered'));
@@ -212,7 +243,6 @@
 
   hydrateEventFromQuery();
 
-  // DOM-элементы формы и состояний
   const formView = document.getElementById('ticket-form-view');
   const successView = document.getElementById('ticket-success-view');
   const form = document.getElementById('ticket-form');
@@ -225,28 +255,45 @@
   const guestsError = document.getElementById('guests-error');
   const addGuestBtn = document.getElementById('add-guest-btn');
   const submitBtn = document.getElementById('submit-btn');
-  const submitBtnText = submitBtn.querySelector('.btn-primary__text');
+  const submitBtnText = submitBtn ? submitBtn.querySelector('.btn-primary__text') : null;
+  const priceBadgeEl = document.querySelector('.ticket-card__price');
+  const totalAmountEl = document.getElementById('ticket-total-amount');
 
-  // Элементы экрана готового билета
   const summaryGuests = document.getElementById('summary-guests');
   const summaryEmail = document.getElementById('summary-email');
+  const summaryTotal = document.getElementById('summary-total');
   const noticeEmail = document.getElementById('notice-email');
   const ticketUuidEl = document.getElementById('ticket-uuid');
   const qrImage = document.getElementById('qr-image');
   const downloadQrBtn = document.getElementById('download-qr-btn');
   const resetTicketBtn = document.getElementById('reset-ticket-btn');
 
+  const unitPrice = parseUnitPrice(activeEvent, priceBadgeEl);
   let guestRowCounter = 1;
   let currentTicketData = null;
 
-  /**
-   * Обновляет счётчик гостей и видимость кнопок удаления (×).
-   * Если остался 1 гость — кнопка удаления скрывается.
-   */
+  function getActiveGuestRows() {
+    if (!guestsList) return [];
+    return Array.from(guestsList.querySelectorAll('[data-guest-row]:not(.is-removing)'));
+  }
+
+  function updateTotalPrice(count) {
+    const guestNum = Math.max(1, Number(count) || 1);
+    const totalFormatted = formatRubles(unitPrice * guestNum);
+    if (totalAmountEl) {
+      totalAmountEl.textContent = totalFormatted;
+    }
+    return totalFormatted;
+  }
+
   function syncGuestsState() {
-    const rows = guestsList.querySelectorAll('[data-guest-row]:not(.is-removing)');
-    const count = rows.length;
-    guestCountEl.textContent = String(count);
+    if (!guestsList) return;
+    const rows = getActiveGuestRows();
+    const count = Math.max(1, rows.length);
+
+    if (guestCountEl) {
+      guestCountEl.textContent = String(count);
+    }
 
     rows.forEach((row, index) => {
       const removeBtn = row.querySelector('.btn-remove-guest');
@@ -261,12 +308,12 @@
         removeBtn.hidden = count <= 1;
       }
     });
+
+    updateTotalPrice(count);
   }
 
-  /**
-   * Создаёт и добавляет новую строку ввода имени гостя с автофокусом.
-   */
   function addGuestRow() {
+    if (!guestsList) return;
     guestRowCounter += 1;
     const inputId = `guest-input-${guestRowCounter}`;
 
@@ -296,18 +343,15 @@
     syncGuestsState();
 
     const newInput = row.querySelector('.guest-input');
-    if (newInput) {
+    if (newInput && typeof newInput.focus === 'function') {
       newInput.focus();
     }
   }
 
-  /**
-   * Плавно схлопывает строку гостя перед удалением из DOM.
-   */
   function removeGuestRowSmoothly(rowToRemove) {
     if (!rowToRemove || rowToRemove.classList.contains('is-removing')) return;
 
-    const activeRows = guestsList.querySelectorAll('[data-guest-row]:not(.is-removing)');
+    const activeRows = getActiveGuestRows();
     if (activeRows.length <= 1) return;
 
     rowToRemove.classList.add('is-removing');
@@ -326,59 +370,121 @@
     setTimeout(finalizeRemove, 260);
   }
 
-  addGuestBtn.addEventListener('click', addGuestRow);
-
-  guestsList.addEventListener('click', function (event) {
-    const removeBtn = event.target.closest('.btn-remove-guest');
-    if (!removeBtn) return;
-
-    const rowToRemove = removeBtn.closest('[data-guest-row]');
-    removeGuestRowSmoothly(rowToRemove);
-  });
-
-  guestsList.addEventListener('input', function (event) {
-    if (event.target.classList.contains('guest-input')) {
-      event.target.classList.remove('is-invalid');
-      clearGuestsError();
-    }
-  });
-
-  emailInput.addEventListener('input', function () {
-    emailInput.classList.remove('is-invalid');
-    emailError.hidden = true;
-    emailError.textContent = '';
-  });
-
   function clearGuestsError() {
+    if (!guestsError) return;
     guestsError.hidden = true;
     guestsError.textContent = '';
   }
 
-  /**
-   * Валидация формы перед отправкой.
-   * @returns {boolean}
-   */
+  function resetGuestsToSingle() {
+    guestRowCounter = 1;
+    if (!guestsList) {
+      updateTotalPrice(1);
+      return;
+    }
+
+    const rows = Array.from(guestsList.querySelectorAll('[data-guest-row]'));
+    if (rows.length === 0) {
+      guestsList.innerHTML = `
+        <div class="guest-row" data-guest-row>
+          <label class="sr-only" for="guest-input-1">Имя и фамилия гостя 1</label>
+          <input
+            type="text"
+            id="guest-input-1"
+            name="guests[]"
+            class="form-input guest-input"
+            placeholder="Имя и фамилия гостя"
+            required
+          >
+          <button
+            type="button"
+            class="btn-remove-guest"
+            aria-label="Удалить гостя"
+            title="Удалить гостя"
+            hidden
+          >×</button>
+        </div>
+      `;
+    } else {
+      rows.forEach((row, index) => {
+        if (index > 0) {
+          row.remove();
+        } else {
+          row.classList.remove('is-removing');
+          const input = row.querySelector('.guest-input');
+          const label = row.querySelector('label');
+          if (input) {
+            input.value = '';
+            input.id = 'guest-input-1';
+            input.classList.remove('is-invalid');
+          }
+          if (label) {
+            label.setAttribute('for', 'guest-input-1');
+            label.textContent = 'Имя и фамилия гостя 1';
+          }
+        }
+      });
+    }
+
+    syncGuestsState();
+  }
+
+  if (addGuestBtn) {
+    addGuestBtn.addEventListener('click', addGuestRow);
+  }
+
+  if (guestsList) {
+    guestsList.addEventListener('click', function (event) {
+      const removeBtn = event.target.closest('.btn-remove-guest');
+      if (!removeBtn) return;
+
+      const rowToRemove = removeBtn.closest('[data-guest-row]');
+      removeGuestRowSmoothly(rowToRemove);
+    });
+
+    guestsList.addEventListener('input', function (event) {
+      if (event.target.classList.contains('guest-input')) {
+        event.target.classList.remove('is-invalid');
+        clearGuestsError();
+      }
+    });
+  }
+
+  if (emailInput) {
+    emailInput.addEventListener('input', function () {
+      emailInput.classList.remove('is-invalid');
+      if (emailError) {
+        emailError.hidden = true;
+        emailError.textContent = '';
+      }
+    });
+  }
+
   function validateForm() {
     let isValid = true;
 
-    const emailValue = emailInput.value.trim();
+    const emailValue = emailInput ? emailInput.value.trim() : '';
     const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
     if (!emailValue) {
-      emailInput.classList.add('is-invalid');
-      emailError.textContent = 'Укажите электронную почту для отправки билета.';
-      emailError.hidden = false;
+      if (emailInput) emailInput.classList.add('is-invalid');
+      if (emailError) {
+        emailError.textContent = 'Укажите электронную почту для отправки билета.';
+        emailError.hidden = false;
+      }
       isValid = false;
     } else if (!emailPattern.test(emailValue)) {
-      emailInput.classList.add('is-invalid');
-      emailError.textContent = 'Введите корректный адрес почты (например, alex@domain.ru).';
-      emailError.hidden = false;
+      if (emailInput) emailInput.classList.add('is-invalid');
+      if (emailError) {
+        emailError.textContent = 'Введите корректный адрес почты (например, alex@domain.ru).';
+        emailError.hidden = false;
+      }
       isValid = false;
     }
 
-    const guestInputs = Array.from(
-      guestsList.querySelectorAll('[data-guest-row]:not(.is-removing) .guest-input')
-    );
+    const guestInputs = getActiveGuestRows()
+      .map((row) => row.querySelector('.guest-input'))
+      .filter(Boolean);
     let hasEmptyGuest = false;
 
     guestInputs.forEach((input) => {
@@ -389,7 +495,7 @@
       }
     });
 
-    if (hasEmptyGuest) {
+    if (hasEmptyGuest && guestsError) {
       guestsError.textContent = 'Заполните имя и фамилию для каждого гостя.';
       guestsError.hidden = false;
     }
@@ -397,9 +503,6 @@
     return isValid;
   }
 
-  /**
-   * Генератор UUID v4 для демо-режима (на проде UUID выдаёт Python-бэкенд).
-   */
   function generateDemoUUID() {
     if (window.crypto && typeof window.crypto.randomUUID === 'function') {
       return window.crypto.randomUUID();
@@ -411,103 +514,104 @@
     });
   }
 
-  /**
-   * Возвращает URL изображения QR-кода.
-   * ЗАМЕНА НА ПРОДЕ: замените тело функции на возврат URL от вашего Python API
-   * (например, `/api/tickets/${uuid}/qr.png`).
-   */
   function getQrCodeUrl(uuid) {
-    return `https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=0&data=${encodeURIComponent(uuid)}`;
+    return `[https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=0&data=$](https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=0&data=$){encodeURIComponent(uuid)}`;
   }
 
-  form.addEventListener('submit', function (event) {
-    event.preventDefault();
+  if (form) {
+    form.addEventListener('submit', function (event) {
+      event.preventDefault();
 
-    if (!validateForm()) {
-      const firstInvalid = form.querySelector('.is-invalid');
-      if (firstInvalid) firstInvalid.focus();
-      return;
-    }
-
-    const email = emailInput.value.trim();
-    const guests = Array.from(
-      guestsList.querySelectorAll('[data-guest-row]:not(.is-removing) .guest-input')
-    ).map((input) => input.value.trim());
-
-    submitBtn.disabled = true;
-    submitBtnText.textContent = 'Формируем билет...';
-
-    // НА ПРОДЕ: замените setTimeout на fetch('/api/tickets', { method: 'POST', ... })
-    setTimeout(function () {
-      const uuid = generateDemoUUID();
-      const qrUrl = getQrCodeUrl(uuid);
-
-      currentTicketData = { uuid, email, guests, qrUrl };
-
-      summaryGuests.textContent = guests.join(', ');
-      summaryEmail.textContent = email;
-      noticeEmail.textContent = email;
-      ticketUuidEl.textContent = uuid;
-      qrImage.src = qrUrl;
-
-      formView.hidden = true;
-      successView.hidden = false;
-
-      submitBtn.disabled = false;
-      submitBtnText.textContent = 'Оплатить и получить QR';
-    }, 1000);
-  });
-
-  downloadQrBtn.addEventListener('click', async function () {
-    if (!currentTicketData) return;
-
-    const filename = `ticket-${currentTicketData.uuid.slice(0, 8)}.png`;
-
-    try {
-      const response = await fetch(currentTicketData.qrUrl);
-      const blob = await response.blob();
-      const blobUrl = URL.createObjectURL(blob);
-
-      const link = document.createElement('a');
-      link.href = blobUrl;
-      link.download = filename;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-
-      URL.revokeObjectURL(blobUrl);
-    } catch (err) {
-      window.open(currentTicketData.qrUrl, '_blank', 'noopener');
-    }
-  });
-
-  resetTicketBtn.addEventListener('click', function () {
-    form.reset();
-    emailInput.classList.remove('is-invalid');
-    emailError.hidden = true;
-    clearGuestsError();
-
-    const rows = guestsList.querySelectorAll('[data-guest-row]');
-    rows.forEach((row, index) => {
-      if (index > 0) {
-        row.remove();
-      } else {
-        row.classList.remove('is-removing');
-        const input = row.querySelector('.guest-input');
-        if (input) {
-          input.value = '';
-          input.classList.remove('is-invalid');
+      if (!validateForm()) {
+        const firstInvalid = form.querySelector('.is-invalid');
+        if (firstInvalid && typeof firstInvalid.focus === 'function') {
+          firstInvalid.focus();
         }
+        return;
       }
+
+      const email = emailInput ? emailInput.value.trim() : '';
+      const guests = getActiveGuestRows()
+        .map((row) => row.querySelector('.guest-input'))
+        .filter(Boolean)
+        .map((input) => input.value.trim());
+      const totalFormatted = updateTotalPrice(guests.length);
+
+      if (submitBtn) submitBtn.disabled = true;
+      if (submitBtnText) submitBtnText.textContent = 'Формируем билет...';
+
+      setTimeout(function () {
+        const uuid = generateDemoUUID();
+        const qrUrl = getQrCodeUrl(uuid);
+
+        currentTicketData = { uuid, email, guests, totalFormatted, qrUrl };
+
+        if (summaryGuests) summaryGuests.textContent = guests.join(', ');
+        if (summaryEmail) summaryEmail.textContent = email;
+        if (summaryTotal) summaryTotal.textContent = totalFormatted;
+        if (noticeEmail) noticeEmail.textContent = email;
+        if (ticketUuidEl) ticketUuidEl.textContent = uuid;
+        if (qrImage) qrImage.src = qrUrl;
+
+        if (formView) formView.hidden = true;
+        if (successView) successView.hidden = false;
+
+        if (submitBtn) submitBtn.disabled = false;
+        if (submitBtnText) submitBtnText.textContent = 'Оплатить и получить QR';
+      }, 1000);
     });
 
-    syncGuestsState();
-    currentTicketData = null;
+    form.addEventListener('reset', function () {
+      requestAnimationFrame(function () {
+        if (emailInput) emailInput.classList.remove('is-invalid');
+        if (emailError) emailError.hidden = true;
+        clearGuestsError();
+        resetGuestsToSingle();
+      });
+    });
+  }
 
-    successView.hidden = true;
-    formView.hidden = false;
-    emailInput.focus();
-  });
+  if (downloadQrBtn) {
+    downloadQrBtn.addEventListener('click', async function () {
+      if (!currentTicketData) return;
+
+      const filename = `ticket-${currentTicketData.uuid.slice(0, 8)}.png`;
+
+      try {
+        const response = await fetch(currentTicketData.qrUrl);
+        const blob = await response.blob();
+        const blobUrl = URL.createObjectURL(blob);
+
+        const link = document.createElement('a');
+        link.href = blobUrl;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+
+        URL.revokeObjectURL(blobUrl);
+      } catch (err) {
+        window.open(currentTicketData.qrUrl, '_blank', 'noopener');
+      }
+    });
+  }
+
+  if (resetTicketBtn) {
+    resetTicketBtn.addEventListener('click', function () {
+      if (form) form.reset();
+      if (emailInput) emailInput.classList.remove('is-invalid');
+      if (emailError) emailError.hidden = true;
+      clearGuestsError();
+      resetGuestsToSingle();
+      currentTicketData = null;
+
+      if (successView) successView.hidden = true;
+      if (formView) formView.hidden = false;
+      if (emailInput && typeof emailInput.focus === 'function') {
+        emailInput.focus();
+      }
+    });
+  }
 
   syncGuestsState();
 })();
