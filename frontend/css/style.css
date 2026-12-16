@@ -13,6 +13,25 @@
 
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --ease-swiss: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-snap: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Регистрируем --accent как анимируемый цвет, чтобы смена темы была плавной */
+@property --accent {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #ff4d00;
+}
+
+/* View Transitions API для плавных переходов между страницами MPA */
+@view-transition {
+  navigation: auto;
+}
+
+:root {
+  view-transition-name: none;
 }
 
 /* Сброс и базовые настройки */
@@ -30,6 +49,13 @@ html {
   -moz-osx-font-smoothing: grayscale;
 }
 
+section[id],
+aside[id],
+article[id],
+div[id] {
+  scroll-margin-top: 84px;
+}
+
 body {
   margin: 0;
   background-color: var(--bg);
@@ -37,7 +63,63 @@ body {
   font-family: var(--font-sans);
   line-height: 1.5;
   overflow-x: hidden;
-  transition: --accent 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  transition:
+    --accent 0.35s var(--ease-swiss),
+    opacity 0.24s var(--ease-swiss),
+    transform 0.24s var(--ease-swiss),
+    clip-path 0.28s var(--ease-swiss);
+}
+
+/* JS-fallback переходы между страницами */
+body.is-entering {
+  animation: pageEnter 0.36s var(--ease-swiss) both;
+}
+
+body.is-leaving {
+  opacity: 0;
+  transform: translateY(-8px);
+  clip-path: inset(0 0 4% 0);
+  pointer-events: none;
+}
+
+@keyframes pageEnter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+    clip-path: inset(0 0 3% 0);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+/* Настройка View Transition псевдоэлементов */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.28s;
+  animation-timing-function: var(--ease-swiss);
+}
+
+::view-transition-old(site-header),
+::view-transition-new(site-header),
+::view-transition-old(site-logo),
+::view-transition-new(site-logo) {
+  animation-duration: 0.22s;
+  animation-timing-function: var(--ease-swiss);
+}
+
+::view-transition-old(hero-title),
+::view-transition-new(hero-title),
+::view-transition-old(event-hero-title),
+::view-transition-new(event-hero-title),
+::view-transition-old(hero-accent-bar),
+::view-transition-new(hero-accent-bar),
+::view-transition-old(event-cta),
+::view-transition-new(event-cta) {
+  animation-duration: 0.36s;
+  animation-timing-function: var(--ease-swiss);
 }
 
 /* Доступность: видимый фокус с клавиатуры */
@@ -75,6 +157,7 @@ body {
   z-index: 30;
   border-bottom: 1px solid var(--border);
   background-color: var(--bg);
+  view-transition-name: site-header;
 }
 
 .site-header__inner {
@@ -94,11 +177,12 @@ body {
   text-decoration: none;
   color: var(--text);
   white-space: nowrap;
+  view-transition-name: site-logo;
 }
 
 .site-logo__accent {
   color: var(--accent);
-  transition: color 0.2s ease;
+  transition: color 0.35s var(--ease-swiss);
 }
 
 .site-nav {
@@ -117,12 +201,30 @@ body {
   color: var(--text);
   position: relative;
   padding: 4px 0;
-  transition: color 0.15s ease;
+  transition: color 0.25s var(--ease-swiss);
+}
+
+.site-nav__link::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 2px;
+  background-color: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 0.26s var(--ease-swiss), background-color 0.35s var(--ease-swiss);
 }
 
 .site-nav__link:hover,
 .site-nav__link:focus-visible {
   color: var(--accent);
+}
+
+.site-nav__link:hover::after,
+.site-nav__link:focus-visible::after {
+  transform: scaleX(1);
 }
 
 /* ==========================================================================
@@ -145,10 +247,10 @@ body {
   text-transform: uppercase;
   text-decoration: none;
   transition:
-    background-color 0.2s ease,
-    color 0.2s ease,
-    border-color 0.2s ease,
-    transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    background-color 0.22s var(--ease-swiss),
+    color 0.22s var(--ease-swiss),
+    border-color 0.22s var(--ease-swiss),
+    transform 0.22s var(--ease-swiss);
 }
 
 .back-link:hover,
@@ -156,11 +258,11 @@ body {
   background-color: var(--text);
   color: var(--bg);
   border-color: var(--text);
-  transform: translateX(-2px);
+  transform: translateX(-3px);
 }
 
 .back-link:active {
-  transform: translateX(0);
+  transform: translateX(-1px) scale(0.98);
 }
 
 .event-cta-row {
@@ -197,11 +299,12 @@ body {
   text-transform: uppercase;
   text-decoration: none;
   cursor: pointer;
+  view-transition-name: event-cta;
   transition:
-    background-color 0.35s cubic-bezier(0.22, 1, 0.36, 1),
-    color 0.25s ease,
-    border-color 0.25s ease,
-    transform 0.12s ease;
+    background-color 0.35s var(--ease-swiss),
+    color 0.25s var(--ease-swiss),
+    border-color 0.25s var(--ease-swiss),
+    transform 0.14s var(--ease-swiss);
 }
 
 .btn-event-buy::before {
@@ -212,7 +315,7 @@ body {
   background-color: var(--text);
   transform: scaleX(0);
   transform-origin: left center;
-  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.3s var(--ease-swiss);
 }
 
 .btn-event-buy:hover::before,
@@ -226,7 +329,7 @@ body {
 }
 
 .btn-event-buy:active {
-  transform: translateY(1px);
+  transform: translateY(1px) scale(0.985);
 }
 
 /* ==========================================================================
@@ -266,7 +369,7 @@ body {
   height: 12px;
   background-color: var(--accent);
   border: 1px solid var(--border);
-  transition: background-color 0.2s ease;
+  transition: background-color 0.35s var(--ease-swiss);
 }
 
 .editorial-hero__meta {
@@ -287,6 +390,7 @@ body {
   line-height: 0.98;
   letter-spacing: -0.03em;
   text-transform: uppercase;
+  view-transition-name: hero-title;
 }
 
 .editorial-hero__accent-bar {
@@ -295,7 +399,8 @@ body {
   height: 6px;
   background-color: var(--accent);
   margin-bottom: 16px;
-  transition: background-color 0.2s ease;
+  view-transition-name: hero-accent-bar;
+  transition: background-color 0.35s var(--ease-swiss);
 }
 
 .editorial-hero__manifesto {
@@ -316,13 +421,24 @@ body {
 }
 
 .section-header {
+  position: relative;
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 16px;
   margin-bottom: 32px;
   padding-bottom: 14px;
-  border-bottom: 1px solid var(--border);
+}
+
+.section-header::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background-color: var(--border);
+  transform-origin: left center;
 }
 
 .section-header__title {
@@ -340,6 +456,7 @@ body {
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--muted);
+  font-variant-numeric: tabular-nums;
 }
 
 /* ==========================================================================
@@ -365,12 +482,30 @@ body {
   border-top: 5px solid var(--card-accent);
   padding: 24px;
   min-width: 0;
-  transition: background-color 0.18s ease, border-top-color 0.18s ease;
+  overflow: hidden;
+  transition:
+    background-color 0.22s var(--ease-swiss),
+    border-top-color 0.25s var(--ease-swiss),
+    box-shadow 0.25s var(--ease-swiss);
+}
+
+.event-card.is-active-transition {
+  view-transition-name: active-event-card;
+}
+
+.event-card.is-active-transition .event-card__title {
+  view-transition-name: event-hero-title;
+}
+
+.event-card.is-pressed {
+  transform: scale(0.985);
+  background-color: var(--surface);
 }
 
 .event-card:hover,
 .event-card:focus-within {
   background-color: var(--surface);
+  box-shadow: inset 0 -3px 0 var(--card-accent);
 }
 
 .event-card__top {
@@ -386,6 +521,13 @@ body {
   font-size: 12px;
   font-weight: 700;
   color: var(--muted);
+  transition: transform 0.28s var(--ease-swiss), color 0.25s var(--ease-swiss);
+}
+
+.event-card:hover .event-card__index,
+.event-card:focus-within .event-card__index {
+  transform: translateX(5px);
+  color: var(--card-accent);
 }
 
 .event-card__badge {
@@ -398,7 +540,7 @@ body {
   letter-spacing: 0.05em;
   text-transform: uppercase;
   padding: 4px 10px;
-  transition: background-color 0.18s ease;
+  transition: background-color 0.25s var(--ease-swiss), transform 0.25s var(--ease-swiss);
 }
 
 .event-card__title {
@@ -413,6 +555,7 @@ body {
 .event-card__link {
   color: var(--text);
   text-decoration: none;
+  transition: color 0.22s var(--ease-swiss);
 }
 
 .event-card__link::after {
@@ -461,13 +604,13 @@ body {
 .event-card__cta {
   font-weight: 700;
   color: var(--text);
-  transition: color 0.15s ease, transform 0.15s ease;
+  transition: color 0.22s var(--ease-swiss), transform 0.25s var(--ease-swiss);
 }
 
 .event-card:hover .event-card__cta,
 .event-card:focus-within .event-card__cta {
   color: var(--card-accent);
-  transform: translateX(3px);
+  transform: translateX(4px);
 }
 
 /* ==========================================================================
@@ -487,6 +630,17 @@ body {
   border: 1px solid var(--border);
   background-color: var(--bg);
   min-width: 0;
+  transition:
+    border-color 0.28s var(--ease-swiss),
+    transform 0.28s var(--ease-swiss),
+    box-shadow 0.28s var(--ease-swiss);
+}
+
+.recap-card:hover,
+.recap-card:focus-within {
+  border-color: var(--accent);
+  transform: translateY(-3px);
+  box-shadow: 4px 4px 0 var(--accent);
 }
 
 .recap-card--featured {
@@ -511,12 +665,12 @@ body {
   object-fit: cover;
   display: block;
   filter: grayscale(1) contrast(1.06);
-  transition: transform 0.35s ease, filter 0.25s ease;
+  transition: transform 0.36s var(--ease-swiss), filter 0.28s var(--ease-swiss);
 }
 
 .recap-card:hover .recap-card__img,
 .recap-card:focus-within .recap-card__img {
-  transform: scale(1.03);
+  transform: scale(1.035);
   filter: grayscale(0) contrast(1.04);
 }
 
@@ -549,13 +703,17 @@ body {
   text-transform: uppercase;
   letter-spacing: 0.05em;
   border: 1px solid var(--border);
-  transition: background-color 0.15s ease, color 0.15s ease;
+  transition:
+    background-color 0.25s var(--ease-swiss),
+    color 0.25s var(--ease-swiss),
+    transform 0.25s var(--ease-swiss);
 }
 
 .recap-card__video-trigger:hover .recap-card__play-badge,
 .recap-card__video-trigger:focus-visible .recap-card__play-badge {
   background-color: var(--accent);
   color: #ffffff;
+  transform: translateY(-2px);
 }
 
 .recap-card__caption-wrap {
@@ -593,10 +751,16 @@ body {
   align-items: center;
   justify-content: center;
   padding: 24px;
+  animation: modalBackdropIn 0.24s var(--ease-swiss) both;
 }
 
 .video-modal[hidden] {
   display: none;
+}
+
+@keyframes modalBackdropIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 .video-modal__dialog {
@@ -637,9 +801,11 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  transition: background-color 0.2s var(--ease-swiss), color 0.2s var(--ease-swiss);
 }
 
-.video-modal__close:hover {
+.video-modal__close:hover,
+.video-modal__close:focus-visible {
   background-color: var(--accent);
   color: #ffffff;
 }
@@ -670,6 +836,11 @@ body {
   padding: 24px;
   background-color: var(--bg);
   min-width: 0;
+  transition: border-color 0.25s var(--ease-swiss);
+}
+
+.info-block:hover {
+  border-color: var(--accent);
 }
 
 .info-block__label {
@@ -697,6 +868,7 @@ body {
   text-decoration: none;
   border-bottom: 1px solid var(--border);
   padding-bottom: 2px;
+  transition: color 0.2s var(--ease-swiss), border-color 0.2s var(--ease-swiss);
 }
 
 .info-block__link:hover {
@@ -722,10 +894,12 @@ body {
   font-weight: 600;
   color: var(--text);
   text-decoration: none;
+  transition: color 0.2s var(--ease-swiss), transform 0.2s var(--ease-swiss);
 }
 
 .social-link:hover {
   color: var(--accent);
+  transform: translateX(3px);
 }
 
 .partners-grid {
@@ -750,7 +924,10 @@ body {
   text-transform: uppercase;
   letter-spacing: 0.04em;
   text-align: center;
-  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+  transition:
+    border-color 0.25s var(--ease-swiss),
+    background-color 0.25s var(--ease-swiss),
+    color 0.25s var(--ease-swiss);
 }
 
 .partner-item:hover {
@@ -830,6 +1007,7 @@ body {
   line-height: 1.05;
   letter-spacing: -0.025em;
   color: var(--text);
+  view-transition-name: event-hero-title;
 }
 
 .event-meta {
@@ -901,7 +1079,7 @@ body {
   text-decoration: none;
   border-bottom: 1px solid var(--text);
   padding-bottom: 1px;
-  transition: color 0.15s ease, border-color 0.15s ease;
+  transition: color 0.2s var(--ease-swiss), border-color 0.2s var(--ease-swiss);
 }
 
 .map-card__link:hover {
@@ -917,7 +1095,6 @@ body {
   background-color: #eaeaea;
 }
 
-/* Для реального iframe Яндекс Карт */
 .map-iframe {
   width: 100%;
   height: 100%;
@@ -925,7 +1102,6 @@ body {
   display: block;
 }
 
-/* Стилизованная ч/б заглушка карты для демо */
 .map-placeholder {
   position: relative;
   width: 100%;
@@ -936,7 +1112,6 @@ body {
   background-color: #ececec;
 }
 
-/* Фильтр только на фоновые слои сетки и дорог, чтобы .map-pin__dot оставался цветным */
 .map-placeholder__grid,
 .map-placeholder__roads {
   filter: grayscale(1) contrast(1.1);
@@ -970,11 +1145,28 @@ body {
 }
 
 .map-pin__dot {
+  position: relative;
   width: 22px;
   height: 22px;
   background-color: var(--accent);
   border: 3px solid #111111;
-  box-shadow: 0 0 0 6px rgba(17, 17, 17, 0.15);
+  box-shadow: 0 0 0 6px rgba(17, 17, 17, 0.14);
+}
+
+.map-pin__dot::after {
+  content: '';
+  position: absolute;
+  inset: -8px;
+  border: 1px solid var(--accent);
+  opacity: 0;
+  animation: pinPulse 2.6s var(--ease-swiss) infinite;
+  pointer-events: none;
+}
+
+@keyframes pinPulse {
+  0% { transform: scale(0.75); opacity: 0.7; }
+  75% { transform: scale(1.4); opacity: 0; }
+  100% { transform: scale(1.4); opacity: 0; }
 }
 
 .map-pin__label {
@@ -1040,6 +1232,25 @@ body {
   color: var(--muted);
 }
 
+/* Плавные переходы между формой и экраном билета */
+#ticket-form-view:not([hidden]),
+#ticket-success-view:not([hidden]) {
+  animation: ticketPanelIn 0.36s var(--ease-swiss) both;
+}
+
+@keyframes ticketPanelIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+    clip-path: inset(0 0 6% 0);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    clip-path: inset(0 0 0 0);
+  }
+}
+
 /* Элементы формы */
 .form-group {
   margin-bottom: 24px;
@@ -1068,7 +1279,10 @@ body {
   color: var(--text);
   background-color: var(--bg);
   border: 1px solid var(--border);
-  transition: box-shadow 0.15s ease, border-color 0.15s ease;
+  transition:
+    box-shadow 0.2s var(--ease-swiss),
+    border-color 0.2s var(--ease-swiss),
+    background-color 0.2s var(--ease-swiss);
 }
 
 .form-input::placeholder {
@@ -1084,6 +1298,15 @@ body {
 .form-input.is-invalid {
   border-color: #d90429;
   box-shadow: 0 0 0 2px #d90429;
+  animation: inputShake 0.34s var(--ease-swiss);
+}
+
+@keyframes inputShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-5px); }
+  40% { transform: translateX(5px); }
+  60% { transform: translateX(-3px); }
+  80% { transform: translateX(3px); }
 }
 
 .form-error {
@@ -1091,6 +1314,7 @@ body {
   font-family: var(--font-mono);
   font-size: 12px;
   color: #d90429;
+  animation: fadeSlideUp 0.22s var(--ease-swiss) both;
 }
 
 /* Список гостей */
@@ -1122,11 +1346,37 @@ body {
   display: flex;
   align-items: stretch;
   min-width: 0;
+  transform-origin: top center;
+  animation: guestRowIn 0.28s var(--ease-swiss) both;
+  transition:
+    opacity 0.22s var(--ease-swiss),
+    transform 0.22s var(--ease-swiss),
+    margin-bottom 0.22s var(--ease-swiss);
+}
+
+.guest-row.is-removing {
+  opacity: 0;
+  transform: translateY(-6px) scaleY(0.8);
+  margin-bottom: -8px;
+  pointer-events: none;
+}
+
+@keyframes guestRowIn {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    clip-path: inset(0 0 0 0);
+  }
 }
 
 .guest-row .form-input {
   flex: 1;
-  min-width: 0; /* Не даёт flex-элементу распирать контейнер на узких экранах */
+  min-width: 0;
 }
 
 .btn-remove-guest {
@@ -1144,7 +1394,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: background-color 0.15s ease, color 0.15s ease;
+  transition: background-color 0.18s var(--ease-swiss), color 0.18s var(--ease-swiss);
 }
 
 .btn-remove-guest:hover:not(:disabled) {
@@ -1158,6 +1408,9 @@ body {
 }
 
 .btn-add-guest {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
   width: 100%;
   height: 40px;
   background-color: transparent;
@@ -1167,7 +1420,11 @@ body {
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
-  transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+  transition:
+    border-color 0.2s var(--ease-swiss),
+    color 0.2s var(--ease-swiss),
+    background-color 0.2s var(--ease-swiss),
+    transform 0.12s var(--ease-swiss);
 }
 
 .btn-add-guest:hover {
@@ -1176,8 +1433,15 @@ body {
   background-color: var(--surface);
 }
 
+.btn-add-guest:active {
+  transform: scale(0.99);
+}
+
 /* Главная кнопка отправки */
 .btn-primary {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
   width: 100%;
   height: 50px;
   background-color: var(--accent);
@@ -1188,22 +1452,62 @@ body {
   font-weight: 700;
   letter-spacing: 0.02em;
   cursor: pointer;
-  transition: filter 0.15s ease, transform 0.05s ease;
+  transition:
+    background-color 0.35s var(--ease-swiss),
+    color 0.2s var(--ease-swiss),
+    transform 0.12s var(--ease-swiss),
+    opacity 0.2s var(--ease-swiss);
+}
+
+.btn-primary::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-color: var(--text);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 0.3s var(--ease-swiss);
+}
+
+.btn-primary:hover:not(:disabled)::before {
+  transform: scaleX(1);
 }
 
 .btn-primary:hover:not(:disabled) {
-  filter: brightness(0.92);
+  color: #ffffff;
 }
 
 .btn-primary:active:not(:disabled) {
-  transform: translateY(1px);
+  transform: translateY(1px) scale(0.99);
 }
 
 .btn-primary:disabled {
   background-color: var(--text);
   color: #ffffff;
   cursor: wait;
-  opacity: 0.85;
+  opacity: 0.92;
+}
+
+.btn-primary:disabled::before {
+  transform: scaleX(0);
+}
+
+/* Бегущая полоса при формировании билета */
+.btn-primary:disabled::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 45%;
+  height: 3px;
+  background-color: var(--accent);
+  animation: submitProgress 0.9s var(--ease-swiss) infinite;
+}
+
+@keyframes submitProgress {
+  0% { transform: translateX(-110%); }
+  100% { transform: translateX(260%); }
 }
 
 /* ==========================================================================
@@ -1256,7 +1560,6 @@ body {
   word-break: break-word;
 }
 
-/* Контейнер QR с обязательной тихой зоной */
 .qr-box {
   display: flex;
   flex-direction: column;
@@ -1313,6 +1616,9 @@ body {
 }
 
 .btn-secondary {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
   width: 100%;
   height: 44px;
   background-color: var(--bg);
@@ -1322,12 +1628,26 @@ body {
   font-size: 14px;
   font-weight: 700;
   cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease;
+  transition: background-color 0.2s var(--ease-swiss), color 0.2s var(--ease-swiss);
+}
+
+.btn-secondary::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-color: var(--text);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 0.28s var(--ease-swiss);
+}
+
+.btn-secondary:hover::before {
+  transform: scaleX(1);
 }
 
 .btn-secondary:hover {
-  background-color: var(--text);
-  color: var(--bg);
+  color: #ffffff;
 }
 
 .btn-ghost {
@@ -1339,7 +1659,7 @@ body {
   font-family: var(--font-mono);
   font-size: 12px;
   cursor: pointer;
-  transition: color 0.15s ease, border-color 0.15s ease;
+  transition: color 0.2s var(--ease-swiss), border-color 0.2s var(--ease-swiss);
 }
 
 .btn-ghost:hover {
@@ -1407,19 +1727,8 @@ body {
 }
 
 /* ==========================================================================
-   АНИМАЦИИ И МИКРОВЗАИМОДЕЙСТВИЯ (SWISS / EDITORIAL MOTION)
+   КИНЕТИЧЕСКАЯ ТИПОГРАФИКА И SCROLL-REVEAL АНИМАЦИИ
    ========================================================================== */
-
-/* Регистрируем --accent как анимируемый цвет, чтобы смена темы была плавной */
-@property --accent {
-  syntax: '<color>';
-  inherits: true;
-  initial-value: #ff4d00;
-}
-
-body {
-  transition: --accent 0.35s cubic-bezier(0.22, 1, 0.36, 1);
-}
 
 /* Плавное обновление всех элементов, зависящих от --accent */
 .site-logo__accent,
@@ -1442,45 +1751,59 @@ body {
 .recap-card__play-badge,
 .partner-item {
   transition:
-    color 0.35s cubic-bezier(0.22, 1, 0.36, 1),
-    background-color 0.35s cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 0.35s cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 0.35s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    color 0.35s var(--ease-swiss),
+    background-color 0.35s var(--ease-swiss),
+    border-color 0.35s var(--ease-swiss),
+    box-shadow 0.35s var(--ease-swiss),
+    transform 0.25s var(--ease-swiss);
 }
 
-/* --- 1. Появление блоков при скролле (включается только если есть JS) --- */
+/* Появление блоков при скролле (активно только при наличии JS и без prefers-reduced-motion) */
 html.has-motion [data-reveal] {
   opacity: 0;
   transform: translateY(18px);
+  clip-path: inset(0 0 12% 0);
   transition:
-    opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    opacity 0.58s var(--ease-swiss),
+    transform 0.58s var(--ease-swiss),
+    clip-path 0.58s var(--ease-swiss);
   transition-delay: var(--reveal-delay, 0ms);
-  will-change: opacity, transform;
+  will-change: opacity, transform, clip-path;
+}
+
+html.has-motion .section-header[data-reveal]::after {
+  transform: scaleX(0);
+  transition: transform 0.65s var(--ease-swiss);
+  transition-delay: var(--reveal-delay, 0ms);
 }
 
 html.has-motion [data-reveal].is-visible {
   opacity: 1;
   transform: translateY(0);
+  clip-path: inset(0 0 0 0);
+  will-change: auto;
 }
 
-/* --- 2. Hero: рост акцентной полосы и выезд заголовка --- */
+html.has-motion .section-header[data-reveal].is-visible::after {
+  transform: scaleX(1);
+}
+
+/* Hero: рост акцентной полосы и типографический reveal заголовка */
 html.has-motion .editorial-hero__accent-bar {
   transform-origin: left center;
-  animation: barGrow 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.15s both;
+  animation: barGrow 0.7s var(--ease-swiss) 0.12s both;
 }
 
 html.has-motion .editorial-hero__title {
-  animation: heroTitleIn 0.75s cubic-bezier(0.22, 1, 0.36, 1) 0.05s both;
+  animation: heroTitleIn 0.75s var(--ease-swiss) 0.04s both;
 }
 
 html.has-motion .editorial-hero__manifesto {
-  animation: fadeSlideUp 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.25s both;
+  animation: fadeSlideUp 0.65s var(--ease-swiss) 0.2s both;
 }
 
 html.has-motion .editorial-hero .event-cta-row {
-  animation: fadeSlideUp 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.32s both;
+  animation: fadeSlideUp 0.65s var(--ease-swiss) 0.28s both;
 }
 
 @keyframes barGrow {
@@ -1491,7 +1814,7 @@ html.has-motion .editorial-hero .event-cta-row {
 @keyframes heroTitleIn {
   from {
     opacity: 0;
-    transform: translateY(24px);
+    transform: translateY(22px);
     clip-path: inset(0 0 100% 0);
   }
   to {
@@ -1502,157 +1825,72 @@ html.has-motion .editorial-hero .event-cta-row {
 }
 
 @keyframes fadeSlideUp {
-  from { opacity: 0; transform: translateY(14px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
-/* --- 3. Карточки мероприятий: сдвиг индекса и стрелки, акцентная полоса --- */
-.event-card__index {
-  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), color 0.25s ease;
-}
-
-.event-card:hover .event-card__index,
-.event-card:focus-within .event-card__index {
-  transform: translateX(4px);
-  color: var(--card-accent);
-}
-
-/* --- 4. Кнопки: резкая заливка-свип --- */
-.btn-primary,
-.btn-secondary,
-.btn-add-guest {
-  position: relative;
-  overflow: hidden;
-  isolation: isolate;
-}
-
-.btn-primary::before,
-.btn-secondary::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background-color: var(--text);
-  transform: scaleX(0);
-  transform-origin: left center;
-  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.btn-primary:hover:not(:disabled)::before,
-.btn-secondary:hover::before {
-  transform: scaleX(1);
-}
-
-.btn-primary:hover:not(:disabled),
-.btn-secondary:hover {
-  color: #ffffff;
-  filter: none;
-}
-
-/* --- 5. Карта: пульсация акцентной метки --- */
-.map-pin__dot {
-  position: relative;
-}
-
-.map-pin__dot::after {
-  content: '';
-  position: absolute;
-  inset: -8px;
-  border: 2px solid var(--accent);
-  opacity: 0;
-  animation: pinPulse 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
-  pointer-events: none;
-}
-
-@keyframes pinPulse {
-  0% { transform: scale(0.7); opacity: 0.85; }
-  70% { transform: scale(1.45); opacity: 0; }
-  100% { transform: scale(1.45); opacity: 0; }
-}
-
-/* --- 6. Строки гостей: появление и ошибка --- */
-.guest-row {
-  animation: guestRowIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-@keyframes guestRowIn {
-  from { opacity: 0; transform: translateY(-6px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-.form-input.is-invalid {
-  animation: inputShake 0.32s ease;
-}
-
-@keyframes inputShake {
-  0%, 100% { transform: translateX(0); }
-  20% { transform: translateX(-5px); }
-  40% { transform: translateX(5px); }
-  60% { transform: translateX(-3px); }
-  80% { transform: translateX(3px); }
-}
-
-/* --- 7. Экран готового билета: штамп и QR --- */
+/* Экран готового билета: штамп «ОПЛАЧЕНО» и раскрытие QR */
 #ticket-success-view:not([hidden]) .ticket-success__badge {
-  animation: stampIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: stampIn 0.42s var(--ease-swiss) both;
 }
 
 #ticket-success-view:not([hidden]) .qr-frame {
-  animation: qrReveal 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both;
+  animation: qrReveal 0.55s var(--ease-swiss) 0.1s both;
 }
 
 @keyframes stampIn {
-  0% { opacity: 0; transform: scale(1.35) rotate(-4deg); }
-  60% { opacity: 1; transform: scale(0.96) rotate(0deg); }
+  0% { opacity: 0; transform: scale(1.32) rotate(-3deg); }
+  65% { opacity: 1; transform: scale(0.97) rotate(0deg); }
   100% { opacity: 1; transform: scale(1) rotate(0deg); }
 }
 
 @keyframes qrReveal {
-  from { opacity: 0; transform: scale(0.92); clip-path: inset(0 0 100% 0); }
-  to { opacity: 1; transform: scale(1); clip-path: inset(0 0 0 0); }
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+    clip-path: inset(0 0 0 0);
+  }
 }
 
-/* --- 8. Модальное окно видео --- */
+/* Модальное окно видео */
 .video-modal:not([hidden]) .video-modal__dialog {
-  animation: modalIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: modalIn 0.28s var(--ease-swiss) both;
 }
 
 @keyframes modalIn {
-  from { opacity: 0; transform: translateY(16px) scale(0.98); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
-/* --- 9. Навигация: подчёркивание слева направо --- */
-.site-nav__link::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  bottom: 0;
-  width: 100%;
-  height: 2px;
-  background-color: var(--accent);
-  transform: scaleX(0);
-  transform-origin: left center;
-  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.site-nav__link:hover::after,
-.site-nav__link:focus-visible::after {
-  transform: scaleX(1);
-}
-
-/* --- 10. Рекапы: рамка и бейдж --- */
-.recap-card {
-  transition: border-color 0.3s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.recap-card:hover {
-  border-color: var(--accent);
-  transform: translateY(-2px);
-}
-
-/* --- 11. Уважение к настройкам пользователя --- */
+/* Уважение к настройкам доступности prefers-reduced-motion */
 @media (prefers-reduced-motion: reduce) {
+  @view-transition {
+    navigation: none;
+  }
+
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+
   *,
   *::before,
   *::after {
@@ -1662,8 +1900,23 @@ html.has-motion .editorial-hero .event-cta-row {
     scroll-behavior: auto !important;
   }
 
-  html.has-motion [data-reveal] {
-    opacity: 1;
-    transform: none;
+  html.has-motion [data-reveal],
+  html.has-motion [data-reveal].is-visible {
+    opacity: 1 !important;
+    transform: none !important;
+    clip-path: none !important;
+    will-change: auto !important;
+  }
+
+  html.has-motion .section-header[data-reveal]::after,
+  html.has-motion .section-header[data-reveal].is-visible::after {
+    transform: scaleX(1) !important;
+  }
+
+  body.is-leaving,
+  body.is-entering {
+    opacity: 1 !important;
+    transform: none !important;
+    clip-path: none !important;
   }
 }

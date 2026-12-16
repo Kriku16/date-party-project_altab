@@ -12,6 +12,8 @@
 (function () {
   'use strict';
 
+  const ACCENT_STORAGE_KEY = 'buro_selected_accent_by_id';
+
   const FALLBACK_EVENTS = [
     {
       id: 1,
@@ -91,6 +93,32 @@
     if (!hex) return;
     document.body.style.setProperty('--accent', hex);
   };
+
+  /**
+   * Мгновенно применяет сохранённый в sessionStorage акцент для текущего ?id=,
+   * если страница не отрендерена через SSR с собственным цветом.
+   */
+  function applySavedAccentEarly() {
+    const mainEl = document.querySelector('main.page-layout');
+    if (mainEl && mainEl.getAttribute('data-ssr-event') === 'true') return;
+
+    const params = new URLSearchParams(window.location.search);
+    const idParam = params.get('id');
+    if (!idParam) return;
+
+    try {
+      const raw = sessionStorage.getItem(ACCENT_STORAGE_KEY);
+      if (!raw) return;
+      const saved = JSON.parse(raw);
+      if (saved && String(saved.id) === String(idParam) && saved.accent) {
+        window.setAccentColor(saved.accent);
+      }
+    } catch (err) {
+      // Игнорируем ошибки парсинга/хранилища
+    }
+  }
+
+  applySavedAccentEarly();
 
   /**
    * Форматирует координаты в читаемый вид (например, 55.7520° N, 37.6775° E).
@@ -216,7 +244,7 @@
    * Если остался 1 гость — кнопка удаления скрывается.
    */
   function syncGuestsState() {
-    const rows = guestsList.querySelectorAll('[data-guest-row]');
+    const rows = guestsList.querySelectorAll('[data-guest-row]:not(.is-removing)');
     const count = rows.length;
     guestCountEl.textContent = String(count);
 
@@ -273,21 +301,39 @@
     }
   }
 
+  /**
+   * Плавно схлопывает строку гостя перед удалением из DOM.
+   */
+  function removeGuestRowSmoothly(rowToRemove) {
+    if (!rowToRemove || rowToRemove.classList.contains('is-removing')) return;
+
+    const activeRows = guestsList.querySelectorAll('[data-guest-row]:not(.is-removing)');
+    if (activeRows.length <= 1) return;
+
+    rowToRemove.classList.add('is-removing');
+    syncGuestsState();
+    clearGuestsError();
+
+    let finished = false;
+    function finalizeRemove() {
+      if (finished) return;
+      finished = true;
+      rowToRemove.remove();
+      syncGuestsState();
+    }
+
+    rowToRemove.addEventListener('transitionend', finalizeRemove, { once: true });
+    setTimeout(finalizeRemove, 260);
+  }
+
   addGuestBtn.addEventListener('click', addGuestRow);
 
   guestsList.addEventListener('click', function (event) {
     const removeBtn = event.target.closest('.btn-remove-guest');
     if (!removeBtn) return;
 
-    const rows = guestsList.querySelectorAll('[data-guest-row]');
-    if (rows.length <= 1) return;
-
     const rowToRemove = removeBtn.closest('[data-guest-row]');
-    if (rowToRemove) {
-      rowToRemove.remove();
-      syncGuestsState();
-      clearGuestsError();
-    }
+    removeGuestRowSmoothly(rowToRemove);
   });
 
   guestsList.addEventListener('input', function (event) {
@@ -330,7 +376,9 @@
       isValid = false;
     }
 
-    const guestInputs = Array.from(guestsList.querySelectorAll('.guest-input'));
+    const guestInputs = Array.from(
+      guestsList.querySelectorAll('[data-guest-row]:not(.is-removing) .guest-input')
+    );
     let hasEmptyGuest = false;
 
     guestInputs.forEach((input) => {
@@ -382,9 +430,9 @@
     }
 
     const email = emailInput.value.trim();
-    const guests = Array.from(guestsList.querySelectorAll('.guest-input')).map((input) =>
-      input.value.trim()
-    );
+    const guests = Array.from(
+      guestsList.querySelectorAll('[data-guest-row]:not(.is-removing) .guest-input')
+    ).map((input) => input.value.trim());
 
     submitBtn.disabled = true;
     submitBtnText.textContent = 'Формируем билет...';
@@ -444,6 +492,7 @@
       if (index > 0) {
         row.remove();
       } else {
+        row.classList.remove('is-removing');
         const input = row.querySelector('.guest-input');
         if (input) {
           input.value = '';

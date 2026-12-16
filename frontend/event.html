@@ -19,6 +19,21 @@
   Пример: <body style="--accent: {{ event.accent_color | default('#ff4d00') }};">
 -->
 <body style="--accent: #ff4d00;">
+  <script>
+    (function () {
+      try {
+        var params = new URLSearchParams(window.location.search);
+        var id = params.get('id');
+        if (!id) return;
+        var raw = sessionStorage.getItem('buro_selected_accent_by_id');
+        if (!raw) return;
+        var saved = JSON.parse(raw);
+        if (saved && String(saved.id) === String(id) && saved.accent) {
+          document.body.style.setProperty('--accent', saved.accent);
+        }
+      } catch (e) {}
+    })();
+  </script>
 
   <!-- Минималистичная шапка -->
   <header class="site-header">

@@ -12,6 +12,8 @@
 (function () {
   'use strict';
 
+  const ACCENT_STORAGE_KEY = 'buro_selected_accent_by_id';
+
   const DEFAULT_ACCENT =
     document.body.getAttribute('data-default-accent') ||
     getComputedStyle(document.body).getPropertyValue('--accent').trim() ||
@@ -27,6 +29,19 @@
     if (!hex) return;
     document.body.style.setProperty('--accent', hex);
   };
+
+  /**
+   * Сохраняет выбранный цвет акцента для конкретного события, чтобы убрать вспышку на event.html.
+   */
+  function persistEventAccent(eventId, accentHex) {
+    if (!eventId || !accentHex) return;
+    try {
+      const payload = JSON.stringify({ id: String(eventId), accent: String(accentHex) });
+      sessionStorage.setItem(ACCENT_STORAGE_KEY, payload);
+    } catch (err) {
+      // Игнорируем ограничения sessionStorage в приватном режиме
+    }
+  }
 
   /**
    * Демо-данные мероприятий (также переиспользуются в event.js при переходе по ?id=).
@@ -161,12 +176,44 @@
       .replace(/'/g, '&#39;');
   }
 
+  function animateEventsCounter(targetCount) {
+    const counter = document.getElementById('events-counter');
+    if (!counter) return;
+
+    const label = targetCount === 1 ? 'СОБЫТИЕ' : 'СОБЫТИЙ';
+    const reduceMotion = Boolean(
+      window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    );
+
+    if (reduceMotion || targetCount <= 0) {
+      counter.textContent = `${targetCount} ${label}`;
+      return;
+    }
+
+    const duration = 360;
+    const startTime = performance.now();
+
+    function step(now) {
+      const progress = Math.min((now - startTime) / duration, 1);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      const current = Math.round(eased * targetCount);
+      counter.textContent = `${current} ${label}`;
+      if (progress < 1) {
+        requestAnimationFrame(step);
+      }
+    }
+
+    requestAnimationFrame(step);
+  }
+
   function renderEvents(events) {
     const grid = document.getElementById('events-grid');
-    const counter = document.getElementById('events-counter');
     if (!grid) return;
 
-    if (grid.getAttribute('data-ssr-rendered') === 'true') return;
+    if (grid.getAttribute('data-ssr-rendered') === 'true') {
+      animateEventsCounter(events.length);
+      return;
+    }
 
     grid.innerHTML = events
       .map((ev, idx) => {
@@ -196,9 +243,7 @@
       })
       .join('');
 
-    if (counter) {
-      counter.textContent = `${events.length} СОБЫТИЙ`;
-    }
+    animateEventsCounter(events.length);
   }
 
   function renderRecaps(recaps) {
@@ -266,7 +311,8 @@
   }
 
   /**
-   * Смена акцентного цвета --accent при наведении и фокусе на карточках событий.
+   * Смена акцентного цвета --accent при наведении/фокусе на карточках
+   * и подготовка карточки перед переходом на event.html.
    */
   function bindAccentInteractions() {
     const grid = document.getElementById('events-grid');
@@ -308,6 +354,46 @@
           window.setAccentColor(DEFAULT_ACCENT);
         }
       });
+    });
+
+    grid.addEventListener('pointerdown', function (event) {
+      const card = event.target.closest('.event-card');
+      if (!card) return;
+      const eventId = card.getAttribute('data-event-id');
+      const accent = card.getAttribute('data-accent');
+
+      if (accent) {
+        window.setAccentColor(accent);
+        persistEventAccent(eventId, accent);
+      }
+
+      card.classList.add('is-pressed');
+    });
+
+    function clearPressedState() {
+      grid.querySelectorAll('.event-card.is-pressed').forEach(function (el) {
+        el.classList.remove('is-pressed');
+      });
+    }
+
+    document.addEventListener('pointerup', clearPressedState);
+    document.addEventListener('pointercancel', clearPressedState);
+
+    grid.addEventListener('click', function (event) {
+      const card = event.target.closest('.event-card');
+      if (!card) return;
+
+      const eventId = card.getAttribute('data-event-id');
+      const accent = card.getAttribute('data-accent');
+      if (accent) {
+        window.setAccentColor(accent);
+        persistEventAccent(eventId, accent);
+      }
+
+      grid.querySelectorAll('.event-card.is-active-transition').forEach(function (other) {
+        other.classList.remove('is-active-transition');
+      });
+      card.classList.add('is-active-transition');
     });
   }
 
@@ -378,7 +464,6 @@
   bindAccentInteractions();
   bindVideoModal();
 
-  // Уведомляем motion.js о том, что динамическая разметка отрендерена
   document.dispatchEvent(new CustomEvent('content:rendered'));
   if (typeof window.initMotionReveal === 'function') {
     window.initMotionReveal();
