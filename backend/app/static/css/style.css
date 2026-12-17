@@ -1816,6 +1816,22 @@ html.has-motion .editorial-hero .event-cta-row {
   animation: fadeSlideUp 0.65s var(--ease-swiss) 0.28s both;
 }
 
+.editorial-hero__title--logo {
+  display: flex;
+  align-items: center;
+}
+
+.editorial-hero__logo {
+  display: block;
+  max-width: 420px;
+  max-height: 180px;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  border: 1px solid var(--border);
+  background-color: var(--bg);
+}
+
 @keyframes barGrow {
   from { transform: scaleX(0); }
   to { transform: scaleX(1); }

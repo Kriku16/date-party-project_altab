@@ -41,8 +41,13 @@
         </div>
 
         <div class="editorial-hero__grid">
-          <h1 id="hero-title" class="editorial-hero__title">
-            {{ company_name }}
+          <h1 id="hero-title" class="editorial-hero__title editorial-hero__title--logo">
+            <span class="sr-only">{{ company_name }}</span>
+            <img
+              src="/static/img/logo-date-party.jpeg"
+              alt="{{ company_name }}"
+              class="editorial-hero__logo"
+            />
           </h1>
           <div>
             <span class="editorial-hero__accent-bar" aria-hidden="true"></span>
