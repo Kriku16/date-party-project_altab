@@ -1737,6 +1737,12 @@ body.is-leaving {
   .ticket-card {
     padding: 20px;
   }
+
+  .editorial-hero__logo {
+    max-width: 160px;
+    max-height: 56px;
+  }
+
 }
 
 /* ==========================================================================
@@ -1817,15 +1823,15 @@ html.has-motion .editorial-hero .event-cta-row {
 }
 
 .editorial-hero__title--logo {
-  display: flex;
-  align-items: center;
+  display: block;
+  width: 100%;
 }
 
 .editorial-hero__logo {
   display: block;
-  max-width: 420px;
-  max-height: 180px;
-  width: auto;
+  width: 100%;
+  max-width: 100%;
+  max-height: none;
   height: auto;
   object-fit: contain;
   border: 1px solid var(--border);
